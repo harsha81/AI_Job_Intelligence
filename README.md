@@ -1,46 +1,252 @@
 # AI-Powered Career Intelligence Platform
 
-A modular full-stack **FastAPI + MySQL + ML + Bootstrap** platform that helps freshers and experienced job seekers analyze resumes, detect duplicates, parse job descriptions, calculate weighted job compatibility scores, explore skill-gap roadmaps, optimize resume content, prepare for interviews, and track job applications.
+A full-stack **FastAPI + MySQL + Machine Learning + Bootstrap 5** platform that helps freshers and experienced job seekers parse resumes, prevent and clean duplicate records, ingest job descriptions (manual, PDF/DOCX, sample seeds, LinkedIn, and Naukri via Apify), compute weighted job compatibility scores, analyze evidence-based skill gaps, optimize resumes honestly, practice interviews, and track job applications.
+
+---
+
+## Architecture Overview
+
+```mermaid
+flowchart TD
+    UI["SaaS Dashboard (/dashboard)<br/>Jinja2 • Bootstrap 5 • Chart.js • app.js"] --> API
+    Docs["Swagger / OpenAPI (/docs)"] --> API
+
+    subgraph API["FastAPI Gateway (main.py & api/*.py)"]
+        R1["/resume(s)"]
+        R2["/jobs"]
+        R3["/apify"]
+        R4["/matching"]
+        R5["/recommendations"]
+        R6["/interview"]
+        R7["/applications"]
+    end
+
+    API --> SVC["Domain Services & ML Engines<br/>(services/*.py, ml/*.py)"]
+    SVC --> GROQ["Groq Chat API<br/>(Llama / Qwen / GPT-OSS)"]
+    SVC --> APIFY["Apify Scrapers<br/>LinkedIn & Naukri"]
+    SVC --> DB[("MySQL Database<br/>8 InnoDB Tables")]
+```
+
+---
 
 ## Tech Stack
 
-- **Backend:** Python, FastAPI, Uvicorn, Pydantic
-- **Database:** MySQL (`mysql-connector-python`, parameterized SQL, `LONGTEXT` JSON serialization)
-- **Document Processing:** PyMuPDF (`pymupdf`), `python-docx`, Regex
-- **ML / AI:** Scikit-learn (TF-IDF + Cosine Similarity), Sentence Transformers (`all-MiniLM-L6-v2`), optional Groq API (Llama models) with deterministic local fallback
-- **Frontend:** HTML5, CSS3, JavaScript, Bootstrap 5, Chart.js, Jinja2
+- **Backend & API:** Python, FastAPI, Uvicorn, Pydantic v2, `python-multipart`
+- **Database:** MySQL (`mysql-connector-python`, parameterized SQL, `LONGTEXT` JSON serialization, `ON DUPLICATE KEY UPDATE` upserts)
+- **Document Processing:** PyMuPDF (`pymupdf`), `python-docx` (paragraphs + DOCX tables), Regex
+- **ML & NLP:**
+  - `scikit-learn` (`TfidfVectorizer` + Cosine Similarity)
+  - `sentence-transformers` (`all-MiniLM-L6-v2` with `@lru_cache(maxsize=256)` and background thread preloading)
+  - Automatic `tfidf_fallback` when offline or when `DISABLE_SENTENCE_TRANSFORMERS=1`
+- **External Integrations (Optional):**
+  - **Groq API** (tries `GROQ_MODEL`, falling back across `openai/gpt-oss-20b`, `qwen/qwen3.8-27b`, `llama-3.3-70b-versatile`, with deterministic local fallbacks when unconfigured)
+  - **Apify Scrapers:** LinkedIn Jobs (`hKByXkMQaC5Qt9UMN`) & Naukri Jobs India (`U5tcRMY1heBYd1FYF`)
+- **Frontend:** HTML5, CSS3, Vanilla JavaScript, Bootstrap 5.3, Bootstrap Icons, Chart.js 4.4, Jinja2, custom SVG logo & favicon (`frontend/static/img/logo.svg`)
 
-## Implemented Modules
+---
 
-1. **Resume Intelligence (`/resume/upload`, `/resumes`)** — Extracts text from PDF & DOCX (including tables), detects sections, extracts skills, education, experience, projects, certifications, and flags missing information.
-2. **Duplicate Resume Detection** — Normalizes resume text and generates SHA-256 fingerprints (`content_hash`) with a unique MySQL index so identical resumes return the existing `resume_id`.
-3. **Job Description Intelligence (`/jobs`, `/apify`)** — Parses pasted text, uploaded PDF/DOCX job descriptions, sample seeds, or scraped LinkedIn (`hKByXkMQaC5Qt9UMN`) & Naukri (`U5tcRMY1heBYd1FYF`) jobs via Apify into required/preferred skills, experience ranges, education, title, company, location, and salary (`jobs` & `job_skills` tables), with tracking-URL deduplication, bulk duplicate cleanup (`DELETE /jobs/cleanup-duplicates`), and 30-day retention for fetched jobs.
-4. **AI Job Matching (`/matching`)** — Combines keyword skill matching, TF-IDF cosine similarity, Sentence Transformer embeddings, and experience/education relevance into an estimated compatibility score:
-   `Final Score = (0.5 × Skill Match) + (0.3 × Semantic Similarity) + (0.2 × Experience Match)`
-   *(Estimated compatibility score — not an actual employer ATS score.)*
-5. **Job Recommendations & Saved Jobs (`/recommendations`)** — Ranks jobs by compatibility with location, role, and experience filters plus bookmarking (`saved_jobs`).
-6. **Resume Optimization (`/resume/optimize`)** — Compares original vs improved summaries, experience bullets, and project descriptions using Groq Llama (or local fallback) without fabricating skills or experience.
-7. **Skill Gap Analyzer (`/matching/skill-gap/{resume_id}/{job_id}`)** — Identifies missing skills, assigns evidence-based proficiency levels, and suggests roadmaps, projects, and learning resources from `data/skills_dataset.json`.
-8. **Interview Preparation (`/interview`)** — Generates technical and HR interview questions with sample answers and evaluates candidate answers (`interview_questions` table).
-9. **Application Tracker (`/applications`)** — Tracks applied, shortlisted, interview, offer, and rejected applications with summary statistics (`applications` table).
-10. **SaaS Dashboard (`/dashboard`)** — Responsive Bootstrap + Jinja2 + Chart.js interface showing KPIs, recommendations, skill gaps, resume optimizer, interview prep, and application tracking.
+## Project Structure
 
-## Quick Setup
+```text
+AI_Job_Intelligence/
+├── main.py                      # FastAPI app, lifespan startup, static/Jinja2 mounts, dashboard routes
+├── requirements.txt             # Python dependencies
+├── .env.example                 # Environment variable template
+├── api/
+│   ├── resume.py                # Upload, list/get/delete resumes, AI resume optimization
+│   ├── jobs.py                  # Paste/upload/seed JDs, skill/location/title filters, duplicate & expiry cleanup
+│   ├── apify.py                 # Apify LinkedIn & Naukri job fetching + status endpoints
+│   ├── matching.py              # Single match, rank-all, match history, and skill-gap analysis
+│   ├── recommendations.py       # Filtered job recommendations & saved-job bookmarks
+│   ├── interview.py             # Technical/HR interview question generation & answer evaluation
+│   └── applications.py          # Job application CRUD & pipeline status statistics
+├── schemas/                     # Pydantic request & response validation models
+├── database/
+│   ├── db.py                    # MySQL connection helper, 8-table DDL, migration & 30-day cleanup event
+│   └── crud.py                  # Parameterized SQL CRUD, hash deduplication, batch upserts, KPI queries
+├── services/
+│   ├── resume_parser.py         # PDF/DOCX extraction (<=10 MB, includes DOCX tables, rejects scanned PDFs)
+│   ├── resume_analyzer.py       # Section heading detection & missing-info audit
+│   ├── profile_extractor.py     # Degree/year & date-range experience extraction
+│   ├── skill_extractor.py       # Word-boundary skill extraction across 36 curated technical skills
+│   ├── duplicate_detector.py    # Whitespace/case normalization + SHA-256 content hashing
+│   ├── jd_parser.py             # Required/preferred skill split, experience, education, salary & location parser
+│   ├── job_collector.py         # Apify LinkedIn & Naukri input builders, HTTP client & normalizers
+│   ├── job_matcher.py           # Weighted compatibility scoring engine
+│   ├── skill_gap.py             # Evidence-based skill levels + learning roadmaps
+│   ├── resume_optimizer.py      # Anti-fabrication resume optimizer + local fallback
+│   ├── interview_generator.py   # Technical/HR question generator & 0–100 answer rubric evaluator
+│   └── llm_client.py            # Groq chat/JSON client with multi-model fallback
+├── ml/
+│   ├── preprocessing.py         # URL/email stripping & token cleaning (preserves C++ / C#)
+│   ├── semantic_matching.py     # Thread-safe Sentence Transformer + TF-IDF cosine similarity
+│   └── recommendation.py        # Location, role, and max-experience job filter & ranker
+├── data/
+│   ├── sample_jobs.json         # 5 starter sample job descriptions
+│   └── skills_dataset.json      # Step-by-step roadmaps, projects & resources for missing skills
+├── frontend/
+│   ├── templates/dashboard.html # 5-pane responsive SaaS dashboard + modals
+│   └── static/                  # css/style.css, js/app.js, img/logo.svg
+└── tests/                       # 8 unittest modules (24 automated unit & TestClient tests)
+```
 
-1. Create and activate your virtual environment, then install dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
-2. Copy `.env.example` to `.env` and configure your MySQL credentials (and optional `GROQ_API_KEY`).
-3. Start the FastAPI server:
-   ```bash
-   uvicorn main:app --reload
-   ```
-4. Open:
-   - Dashboard UI: `http://127.0.0.1:8000/dashboard`
-   - Swagger API Docs: `http://127.0.0.1:8000/docs`
+---
+
+## Core Modules & How They Work
+
+### 1. Resume Intelligence & Duplicate Detection
+- **Supported Formats:** `.pdf` and `.docx` up to **10 MB**. Rejects empty files and image-only scanned PDFs with clear `400` errors.
+- **DOCX Table Support:** Extracts both paragraph text and table cells (`" | "` separated) so multi-column/table resume templates aren't missed.
+- **Structured Extraction:** Splits sections (`summary`, `skills`, `education`, `experience`, `projects`, `certifications`), extracts degrees & graduation years, parses month-year work/internship spans without cross-section education pollution, and flags missing contact/profile items (`email`, `phone_number`, `technical_skills`, `education`, `experience`, `projects`).
+- **SHA-256 Deduplication:** Normalizes whitespace and casing to generate `content_hash`. Re-uploading an identical resume under a different filename returns the existing `resume_id` (`is_duplicate: true`).
+
+### 2. Job Description Ingestion, Apify Scraping & Duplicate Removal
+- **Five Ingestion Channels:** Paste JD text (`POST /jobs`), upload PDF/DOCX (`POST /jobs/upload`), seed 5 sample roles (`POST /jobs/seed-samples`), fetch LinkedIn jobs (`POST /apify/fetch-jobs`, actor `hKByXkMQaC5Qt9UMN`), or fetch Naukri India jobs (`POST /apify/fetch-naukri-jobs`, actor `U5tcRMY1heBYd1FYF`).
+- **Required vs. Preferred Parsing:** Splits JD sections under `Required Skills` / `Must Have` vs. `Preferred` / `Nice to Have`, parses experience bounds (`1-3 years`, `3+ years`, `Fresher`), education degrees, salary (`LPA` / `$`), and `Remote` / `Hybrid` locations.
+- **Tracking-URL Deduplication:** `save_job()` strips volatile `Source URL:` lines (e.g., LinkedIn `refId=` tracking tokens) before hashing `title|company|canonical_text`.
+- **Bulk Duplicate Cleanup (`DELETE /jobs/cleanup-duplicates`):** Scans existing rows, groups duplicates by normalized `(title, company, location)` (when company is non-empty) or canonical hash, keeps the oldest record, migrates `saved_jobs`, `applications`, and `interview_questions` references, and deletes redundant rows.
+- **30-Day Retention:** Automatically removes `apify_linkedin` and `apify_naukri` jobs older than 30 days on server startup, during Apify fetches, and via `DELETE /jobs/cleanup-expired`.
+
+### 3. AI Job Matching & Recommendations
+Calculates an estimated compatibility score (`0–100`):
+
+```text
+Final Score = (0.5 × Skill Match) + (0.3 × Semantic Similarity) + (0.2 × Experience Match)
+```
+*(Custom weights passed to `/matching/match` or `/matching/rank/{resume_id}` are automatically normalized to sum to `1.0`. Disclaimer: this is an estimated compatibility score, not an actual employer ATS score.)*
+
+- **Skill Score:** `80%` weight on required skills + `20%` weight on preferred skills (or `100%` on whichever list is present).
+- **Semantic Score:** Average of **TF-IDF cosine similarity** and **`all-MiniLM-L6-v2` embedding cosine similarity** (falling back to TF-IDF if the model is disabled or still warming up).
+- **Experience & Education:** Compares summed internship/work months against `min_experience_years` and checks bachelor/master degree alignment.
+- **Recommendations (`/recommendations/{resume_id}`):** Filters by `location`, `role`, `max_experience`, and `min_score`, marks bookmarked jobs (`saved_jobs`), and returns the top-K matches.
+
+### 4. Evidence-Based Skill Gap & Honest Resume Optimizer
+- **Evidence-Based Proficiency (`services/skill_gap.py`):** Rather than blindly trusting a skills list, each skill is classified using section mentions:
+  - **`advanced`:** Mentioned in `experience` AND (`>= 2.0` yrs experience OR `>= 2` project mentions)
+  - **`intermediate`:** Mentioned in `experience` OR `>= 2` project mentions
+  - **`beginner`:** `1` project mention OR mentioned in `certifications`
+  - **`unverified`:** Listed without experience, project, or certification proof
+- **Learning Roadmaps:** Maps missing required/preferred skills to structured steps, recommended portfolio projects, and resources from `data/skills_dataset.json`.
+- **Honest Resume Optimizer (`POST /resume/optimize`):** Uses Groq (or deterministic local verb cleanup fallback) to rewrite summaries, experience bullets, and projects **without fabricating** skills, titles, companies, degrees, or metrics.
+
+### 5. Interview Preparation, Application Tracker & SaaS Dashboard
+- **Interview Prep (`/interview`):** Generates Technical & HR Q&A pairs tailored to a resume and/or target job, stores them in `interview_questions`, and evaluates candidate answers on a `0–100` scale with feedback (via Groq or local keyword-overlap + depth rubric).
+- **Application Tracker (`/applications`):** Tracks `applied`, `shortlisted`, `interview`, `offer`, and `rejected` statuses with interview dates and notes.
+- **SaaS Dashboard (`/dashboard`):** 5-pane responsive UI (**Overview**, **Resumes & Optimizer**, **Jobs & Matching**, **Interview Prep**, **Applications & Saved**) with 6 live KPI cards, Chart.js doughnut pipeline chart, modals for JD paste / LinkedIn / Naukri, **Clean Duplicates**, and per-job actions.
+
+---
+
+## Database Schema (MySQL)
+
+Initialized automatically on startup via `ensure_all_tables()` in `database/db.py`:
+
+| Table | Purpose | Key Constraints |
+| :--- | :--- | :--- |
+| `users` | Candidate user metadata (schema-ready) | `UNIQUE (email)` |
+| `resumes` | Parsed resume text, skills, education, experience | `UNIQUE/INDEX (content_hash)` |
+| `jobs` | Parsed job descriptions & metadata | `UNIQUE (content_hash)` |
+| `job_skills` | Normalized required/preferred skills per job | `FK job_id` (`ON DELETE CASCADE`) |
+| `resume_job_matches` | Cached compatibility breakdown scores | `UNIQUE (resume_id, job_id)`, `CASCADE` |
+| `saved_jobs` | Candidate job bookmarks with optional notes | `UNIQUE (resume_id, job_id)`, `CASCADE` |
+| `applications` | Job application pipeline & interview dates | `FK resume_id, job_id` (`SET NULL`) |
+| `interview_questions` | Generated Q&A, candidate answers, scores & feedback | `FK resume_id, job_id` (`SET NULL`) |
+
+---
+
+## REST API Endpoints (36 Routes)
+
+<details>
+<summary><strong>View all 36 HTTP endpoints across all routers</strong></summary>
+
+| Group | Method | Endpoint | Description |
+| :--- | :--- | :--- | :--- |
+| **Core & UI** | `GET` | `/` | Health check with dashboard & docs links |
+| | `GET` | `/dashboard` | Render SaaS Career Intelligence Dashboard |
+| | `GET` | `/dashboard/summary` | Live KPI metrics & application status counts |
+| **Resumes** | `POST` | `/resume/upload` | Upload PDF/DOCX, extract profile & detect duplicates |
+| | `GET` | `/resumes` | List all stored resumes |
+| | `GET` | `/resumes/{resume_id}` | Get single resume details |
+| | `DELETE` | `/resumes/{resume_id}` | Delete resume (`CASCADE` matches & bookmarks) |
+| | `POST` | `/resume/optimize` | Honest summary/bullet optimization (Groq or fallback) |
+| **Jobs** | `POST` | `/jobs` | Parse & save pasted job description |
+| | `POST` | `/jobs/upload` | Upload PDF/DOCX job description |
+| | `POST` | `/jobs/seed-samples` | Seed 5 sample jobs from `data/sample_jobs.json` |
+| | `GET` | `/jobs` | List jobs with `location`, `title`, and `skill` filters |
+| | `DELETE` | `/jobs/cleanup-expired` | Delete fetched LinkedIn/Naukri jobs older than `days` |
+| | `DELETE` | `/jobs/cleanup-duplicates` | Deduplicate stored jobs & migrate bookmarks/applications |
+| | `GET` | `/jobs/{job_id}` | Get single job record |
+| | `DELETE` | `/jobs/{job_id}` | Delete single job record |
+| **Apify** | `GET` | `/apify/status` | Check `APIFY_API_TOKEN` config & LinkedIn/Naukri actor IDs |
+| | `POST` | `/apify/fetch-jobs` | Fetch LinkedIn jobs (`hKByXkMQaC5Qt9UMN`) & save |
+| | `POST` | `/apify/fetch-naukri-jobs` | Fetch Naukri jobs (`U5tcRMY1heBYd1FYF`) & save |
+| **Matching** | `POST` | `/matching/match` | Score & upsert one resume-job pair |
+| | `POST` | `/matching/rank/{resume_id}` | Score & rank resume against all stored jobs |
+| | `GET` | `/matching/resume/{resume_id}` | Get saved match history for a resume |
+| | `GET` | `/matching/skill-gap/{resume_id}/{job_id}` | Evidence-based skill levels + learning roadmap |
+| **Recommendations** | `GET` | `/recommendations/{resume_id}` | Top-K filtered job recommendations |
+| | `POST` | `/recommendations/save` | Bookmark a job for a resume |
+| | `GET` | `/recommendations/saved/{resume_id}` | List saved jobs for a resume |
+| | `DELETE` | `/recommendations/saved/{resume_id}/{job_id}` | Remove a saved job bookmark |
+| **Interview** | `POST` | `/interview/generate` | Generate technical & HR questions |
+| | `POST` | `/interview/evaluate` | Score & give feedback on candidate answer (`0–100`) |
+| | `GET` | `/interview/questions` | List saved questions (`resume_id` / `job_id` filters) |
+| | `DELETE` | `/interview/questions/{question_id}` | Delete saved interview question |
+| **Applications** | `POST` | `/applications` | Track a new job application |
+| | `GET` | `/applications/stats` | Aggregate application counts by status |
+| | `GET` | `/applications` | List applications (optional `status` filter) |
+| | `PATCH` | `/applications/{app_id}` | Update status, interview date, or notes |
+| | `DELETE` | `/applications/{app_id}` | Delete tracked application |
+
+</details>
+
+---
+
+## Setup & Installation
+
+### 1. Clone & Create Virtual Environment
+```bash
+git clone https://github.com/harsha81/AI_Job_Intelligence.git
+cd AI_Job_Intelligence
+python -m venv .venv
+```
+
+Activate the environment:
+- **Windows (PowerShell):** `.\.venv\Scripts\Activate.ps1`
+- **macOS / Linux:** `source .venv/bin/activate`
+
+Install dependencies:
+```bash
+pip install -r requirements.txt
+```
+
+### 2. Configure Environment Variables
+Copy `.env.example` to `.env` and update your credentials:
+
+| Variable | Required | Default / Example | Purpose |
+| :--- | :--- | :--- | :--- |
+| `DB_HOST` | Yes | `127.0.0.1` | MySQL host (`localhost` auto-maps to `127.0.0.1`) |
+| `DB_PORT` | No | `3306` | MySQL port |
+| `DB_USER` | Yes | `root` | MySQL username |
+| `DB_PASSWORD` | Yes | `your_mysql_password` | MySQL password |
+| `DB_NAME` | Yes | `ai_job_intelligence` | Target MySQL database (create empty schema first) |
+| `GROQ_API_KEY` | No | `your_groq_api_key` | Enables Groq LLM optimization & interview Q&A |
+| `GROQ_MODEL` | No | `openai/gpt-oss-20b` | Preferred Groq model before fallback list |
+| `APIFY_API_TOKEN` | No | `your_apify_api_token` | Enables LinkedIn & Naukri Apify job scraping |
+| `DISABLE_SENTENCE_TRANSFORMERS` | No | `0` | Set `1` to skip transformer load and use TF-IDF only |
+
+### 3. Run the Application
+```bash
+uvicorn main:app --reload
+```
+Open in your browser:
+- **Dashboard UI:** `http://127.0.0.1:8000/dashboard`
+- **Swagger API Docs:** `http://127.0.0.1:8000/docs`
+
+---
 
 ## Running Tests
+
+The repository includes **8 `unittest` test modules** (24 tests) covering parsing, SHA-256 deduplication, job cleanup, mocked Apify LinkedIn & Naukri scraping, weighted matching, recommendations, skill gaps, resume optimization, interview evaluation, application tracking, and dashboard routes:
 
 ```bash
 python -m unittest discover -s tests -v

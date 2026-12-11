@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Career Intelligence Platform</title>
+    <link rel="icon" type="image/svg+xml" href="/static/img/logo.svg">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="/static/css/style.css" rel="stylesheet">
+</head>
+<body>
+<div class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <a class="brand" href="/dashboard">
+            <img src="/static/img/logo.svg" alt="AI Career Intelligence Logo" class="brand-logo-img">
+            <span>AI Career Intelligence</span>
+        </a>
+        <button class="nav-btn active" data-pane="pane-overview"><i class="bi bi-grid-1x2-fill"></i>Overview</button>
+        <button class="nav-btn" data-pane="pane-resumes"><i class="bi bi-file-earmark-richtext-fill"></i>Resumes & Optimizer</button>
+        <button class="nav-btn" data-pane="pane-jobs"><i class="bi bi-briefcase-fill"></i>Jobs & Matching</button>
+        <button class="nav-btn" data-pane="pane-interview"><i class="bi bi-mic-fill"></i>Interview Prep</button>
+        <button class="nav-btn" data-pane="pane-applications"><i class="bi bi-kanban-fill"></i>Applications & Saved</button>
+
+        <div class="mt-auto pt-3 px-2 border-top border-secondary-subtle small text-secondary">
+            <div>FastAPI • MySQL • ML</div>
+            <a href="/docs" target="_blank" class="text-info text-decoration-none d-inline-flex align-items-center gap-1 mt-1"><i class="bi bi-braces"></i>Open Swagger API Docs →</a>
+        </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main-area">
+        <header class="topbar">
+            <div>
+                <div class="fw-semibold" id="pageHeading">Dashboard Overview</div>
+                <div class="small text-muted" id="activeResumeMeta">Select or upload a resume to begin.</div>
+            </div>
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <select id="activeResumeSelect" class="form-select form-select-sm" style="min-width: 230px;">
+                    <option value="">Select Active Resume...</option>
+                </select>
+                <button id="topRankBtn" class="btn btn-primary btn-sm" onclick="rankAllJobs()">
+                    <i class="bi bi-lightning-charge-fill me-1"></i>Rank Jobs
+                </button>
+            </div>
+        </header>
+
+        <main class="content-wrap">
+            <!-- PANE 1: OVERVIEW -->
+            <section class="section-pane active" id="pane-overview">
+                <div class="row g-3 mb-4">
+                    <div class="col-6 col-md-4 col-xl-2"><div class="kpi-card"><div class="kpi-label">Resumes</div><div class="kpi-value" id="kpiTotalResumes">{{ summary.total_resumes }}</div></div></div>
+                    <div class="col-6 col-md-4 col-xl-2"><div class="kpi-card"><div class="kpi-label">Total Jobs</div><div class="kpi-value" id="kpiTotalJobs">{{ summary.total_jobs }}</div></div></div>
+                    <div class="col-6 col-md-4 col-xl-2"><div class="kpi-card"><div class="kpi-label">Matching Jobs</div><div class="kpi-value text-success" id="kpiMatchingJobs">{{ summary.matching_jobs }}</div></div></div>
+                    <div class="col-6 col-md-4 col-xl-2"><div class="kpi-card"><div class="kpi-label">Avg Match</div><div class="kpi-value text-primary" id="kpiAvgScore">{{ summary.avg_compatibility_score }}%</div></div></div>
+                    <div class="col-6 col-md-4 col-xl-2"><div class="kpi-card"><div class="kpi-label">Applications</div><div class="kpi-value" id="kpiApplications">{{ summary.applications_submitted }}</div></div></div>
+                    <div class="col-6 col-md-4 col-xl-2"><div class="kpi-card"><div class="kpi-label">Interviews</div><div class="kpi-value text-warning" id="kpiInterviews">{{ summary.interview_opportunities }}</div></div></div>
+                </div>
+
+                <div class="row g-4">
+                    <div class="col-lg-8">
+                        <div class="card-box">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <h6 class="mb-0 fw-semibold">Top Job Recommendations</h6>
+                                <button class="btn btn-sm btn-outline-secondary" onclick="loadRecommendations()"><i class="bi bi-arrow-clockwise me-1"></i>Refresh</button>
+                            </div>
+                            <p class="text-muted small mb-3">Estimated compatibility based on skill match, semantic similarity, and experience — not an actual employer ATS score.</p>
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle mb-0">
+                                    <thead class="table-light">
+                                        <tr><th>Role</th><th>Location</th><th style="width:130px;">Compatibility</th><th>Missing Skills</th><th></th></tr>
+                                    </thead>
+                                    <tbody id="overviewRecsBody">
+                                        <tr><td colspan="5" class="text-muted text-center py-4">Loading recommendations...</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-4">
+                        <div class="card-box mb-3">
+                            <h6 class="fw-semibold mb-3">Application Pipeline</h6>
+                            <canvas id="applicationChart" height="180"></canvas>
+                        </div>
+                        <div class="card-box">
+                            <h6 class="fw-semibold mb-2">Skill Gap Snapshot</h6>
+                            <div id="overviewSkillGapBox" class="small text-muted">Select a resume and add jobs to see your skill gap summary.</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- PANE 2: RESUMES & OPTIMIZER -->
+            <section class="section-pane" id="pane-resumes">
+                <div class="row g-4">
+                    <div class="col-lg-5">
+                        <div class="card-box mb-3">
+                            <h6 class="fw-semibold mb-3">Upload Resume (PDF / DOCX)</h6>
+                            <form id="resumeUploadForm">
+                                <input class="form-control mb-3" type="file" id="resumeFileInput" accept=".pdf,.docx" required>
+                                <button class="btn btn-primary w-100" type="submit"><i class="bi bi-cloud-arrow-up-fill me-1"></i>Upload & Analyze</button>
+                            </form>
+                            <div id="resumeUploadResult" class="mt-3"></div>
+                        </div>
+                        <div class="card-box">
+                            <h6 class="fw-semibold mb-2">Active Resume Profile</h6>
+                            <div id="resumeProfileDetails" class="small text-muted">Select a resume to view extracted skills, education, and experience.</div>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-7">
+                        <div class="card-box">
+                            <h6 class="fw-semibold mb-3">AI Resume Optimizer (Groq Llama)</h6>
+                            <div class="row g-2 mb-3">
+                                <div class="col-md-5"><input type="text" id="optimizeRoleInput" class="form-control" value="Python Backend Developer" placeholder="Target Role"></div>
+                                <div class="col-md-5"><select id="optimizeJobSelect" class="form-select"><option value="">Optional Target Job...</option></select></div>
+                                <div class="col-md-2"><button id="optimizeBtn" class="btn btn-success w-100" onclick="runResumeOptimizer()"><i class="bi bi-magic me-1"></i>Optimize</button></div>
+                            </div>
+                            <div id="optimizerResultBox" class="small text-muted">Compare original vs. improved summary and keywords without fabricating skills or experience.</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- PANE 3: JOBS & MATCHING -->
+            <section class="section-pane" id="pane-jobs">
+                <div class="card-box mb-3">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                        <h6 class="mb-0 fw-semibold">Jobs & AI Compatibility</h6>
+                        <div class="d-flex gap-2 flex-wrap">
+                            <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#pasteJobModal"><i class="bi bi-file-earmark-plus me-1"></i>Paste JD</button>
+                            <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#apifyModal"><i class="bi bi-linkedin me-1"></i>Fetch LinkedIn</button>
+                            <button class="btn btn-sm btn-outline-info d-inline-flex align-items-center gap-1" data-bs-toggle="modal" data-bs-target="#naukriModal">
+                                <svg class="btn-icon-svg" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="10" fill="#275DF5"/><path d="M8 16.5V7.5H10.2L14 13.1V7.5H16V16.5H13.9L10 10.7V16.5H8Z" fill="#ffffff"/></svg>
+                                <span>Fetch Naukri</span>
+                            </button>
+                            <button class="btn btn-sm btn-outline-secondary" onclick="seedSampleJobs()"><i class="bi bi-collection-fill me-1"></i>Sample Jobs</button>
+                            <button class="btn btn-sm btn-outline-warning" onclick="cleanupDuplicateJobs()"><i class="bi bi-layers-half me-1"></i>Clean Duplicates</button>
+                            <button class="btn btn-sm btn-outline-danger" onclick="cleanupExpiredJobs()"><i class="bi bi-calendar-x me-1"></i>Clean &gt;30d</button>
+                            <button id="rankAllBtn" class="btn btn-sm btn-primary" onclick="rankAllJobs()"><i class="bi bi-lightning-charge-fill me-1"></i>Rank All Against Resume</button>
+                        </div>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-4"><input type="text" id="filterLocation" class="form-control form-control-sm" placeholder="Filter by location"></div>
+                        <div class="col-md-4"><input type="text" id="filterRole" class="form-control form-control-sm" placeholder="Filter by role"></div>
+                        <div class="col-md-2"><input type="number" id="filterMaxExp" class="form-control form-control-sm" placeholder="Max exp (yrs)" min="0"></div>
+                        <div class="col-md-2"><button class="btn btn-sm btn-dark w-100" onclick="filterJobsView()"><i class="bi bi-funnel-fill me-1"></i>Apply Filter</button></div>
+                    </div>
+
+                    <div id="jobsListContainer"></div>
+                </div>
+
+                <div class="card-box" id="skillGapDetailPanel" style="display:none;">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h6 class="mb-0 fw-semibold">Skill Gap & Learning Roadmap</h6>
+                        <button class="btn-close" onclick="document.getElementById('skillGapDetailPanel').style.display='none'"></button>
+                    </div>
+                    <div id="skillGapDetailContent"></div>
+                </div>
+            </section>
+
+            <!-- PANE 4: INTERVIEW PREP -->
+            <section class="section-pane" id="pane-interview">
+                <div class="card-box">
+                    <div class="row g-2 align-items-end mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label small text-muted">Target Job (optional)</label>
+                            <select id="interviewJobSelect" class="form-select"><option value="">General Role Questions</option></select>
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label small text-muted">Role Title</label>
+                            <input type="text" id="interviewRoleInput" class="form-control" value="Python Backend Developer">
+                        </div>
+                        <div class="col-md-3">
+                            <button id="genInterviewBtn" class="btn btn-primary w-100" onclick="generateInterviewSet()"><i class="bi bi-cpu-fill me-1"></i>Generate Questions</button>
+                        </div>
+                    </div>
+                    <div id="interviewQuestionsContainer"><p class="text-muted small mb-0">Generate Technical and HR interview questions tailored to your skills or target job.</p></div>
+                </div>
+            </section>
+
+            <!-- PANE 5: APPLICATIONS & SAVED -->
+            <section class="section-pane" id="pane-applications">
+                <div class="row g-4">
+                    <div class="col-lg-4">
+                        <div class="card-box mb-3">
+                            <h6 class="fw-semibold mb-3">Add Application</h6>
+                            <form id="applicationForm">
+                                <input type="text" id="appCompany" class="form-control mb-2" placeholder="Company Name" required>
+                                <input type="text" id="appTitle" class="form-control mb-2" placeholder="Job Title" required>
+                                <select id="appStatus" class="form-select mb-2">
+                                    <option value="applied">Applied</option>
+                                    <option value="shortlisted">Shortlisted</option>
+                                    <option value="interview">Interview</option>
+                                    <option value="offer">Offer</option>
+                                    <option value="rejected">Rejected</option>
+                                </select>
+                                <input type="date" id="appDate" class="form-control mb-2" required>
+                                <input type="text" id="appNotes" class="form-control mb-3" placeholder="Notes (optional)">
+                                <button class="btn btn-primary w-100" type="submit"><i class="bi bi-plus-circle-fill me-1"></i>Track Application</button>
+                            </form>
+                        </div>
+                        <div class="card-box">
+                            <h6 class="fw-semibold mb-2">Saved Jobs</h6>
+                            <div id="savedJobsContainer" class="small text-muted">No saved jobs yet.</div>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-8">
+                        <div class="card-box">
+                            <h6 class="fw-semibold mb-3">Tracked Applications</h6>
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle mb-0">
+                                    <thead class="table-light"><tr><th>Company</th><th>Role</th><th>Date</th><th>Status</th><th></th></tr></thead>
+                                    <tbody id="applicationsTableBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+
+<!-- Modal: Paste Job Description -->
+<div class="modal fade" id="pasteJobModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form class="modal-content" id="jobCreateForm">
+            <div class="modal-header"><h6 class="modal-title fw-semibold">Paste Job Description</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <textarea id="jdTextInput" class="form-control" rows="7" placeholder="Job Title, Company, Location, Required Skills..." required></textarea>
+            </div>
+            <div class="modal-footer"><button type="submit" class="btn btn-primary"><i class="bi bi-check2-circle me-1"></i>Parse & Save Job</button></div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal: Fetch LinkedIn via Apify -->
+<div class="modal fade" id="apifyModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form class="modal-content" id="apifyFetchForm">
+            <div class="modal-header"><h6 class="modal-title fw-semibold">Fetch LinkedIn Jobs (Apify)</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <p class="small text-muted">Uses actor <code>hKByXkMQaC5Qt9UMN</code>. Fetched jobs auto-delete after 30 days.</p>
+                <input type="text" id="apifyKeywords" class="form-control mb-2" placeholder="Keywords (e.g. Python Backend Fresher)" required>
+                <div class="row g-2 mb-2">
+                    <div class="col-6"><input type="text" id="apifyLocation" class="form-control" placeholder="Location (e.g. India)"></div>
+                    <div class="col-6"><input type="text" id="apifyGeoId" class="form-control" placeholder="Geo ID (optional)"></div>
+                </div>
+                <div class="row g-2">
+                    <div class="col-4"><input type="number" id="apifyDistance" class="form-control" placeholder="Distance (mi)" min="0" max="200"></div>
+                    <div class="col-5">
+                        <select id="apifyDatePosted" class="form-select">
+                            <option value="pastWeek" selected>Past Week</option>
+                            <option value="past24Hours">Past 24 Hours</option>
+                            <option value="pastMonth">Past Month</option>
+                            <option value="anyTime">Any Time</option>
+                        </select>
+                    </div>
+                    <div class="col-3"><input type="number" id="apifyCount" class="form-control" value="10" min="1" max="100" title="Max jobs"></div>
+                </div>
+            </div>
+            <div class="modal-footer"><button type="submit" id="apifySubmitBtn" class="btn btn-primary"><i class="bi bi-linkedin me-1"></i>Fetch Jobs</button></div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal: Fetch Naukri via Apify -->
+<div class="modal fade" id="naukriModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form class="modal-content" id="naukriFetchForm">
+            <div class="modal-header"><h6 class="modal-title fw-semibold">Fetch Naukri Jobs (Apify)</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <p class="small text-muted">Uses actor <code>U5tcRMY1heBYd1FYF</code>. Fetched jobs auto-delete after 30 days.</p>
+                <input type="text" id="naukriKeywords" class="form-control mb-2" placeholder="Keywords / Role (e.g. Python FastAPI Developer)" required>
+                <div class="row g-2 mb-2">
+                    <div class="col-6"><input type="text" id="naukriLocation" class="form-control" placeholder="Location (e.g. Bengaluru)"></div>
+                    <div class="col-6"><input type="number" id="naukriExperience" class="form-control" placeholder="Experience (yrs, 0-30)" min="0" max="30"></div>
+                </div>
+                <div class="row g-2">
+                    <div class="col-4">
+                        <select id="naukriWfhType" class="form-select">
+                            <option value="">All Work Modes</option>
+                            <option value="0">Office</option>
+                            <option value="2">Remote</option>
+                            <option value="3">Hybrid</option>
+                        </select>
+                    </div>
+                    <div class="col-4">
+                        <select id="naukriJobAge" class="form-select">
+                            <option value="7" selected>Last 7 Days</option>
+                            <option value="1">Last 1 Day</option>
+                            <option value="3">Last 3 Days</option>
+                            <option value="15">Last 15 Days</option>
+                            <option value="30">Last 30 Days</option>
+                        </select>
+                    </div>
+                    <div class="col-2">
+                        <select id="naukriSort" class="form-select" title="Sort by">
+                            <option value="r" selected>Rel</option>
+                            <option value="f">Date</option>
+                        </select>
+                    </div>
+                    <div class="col-2"><input type="number" id="naukriLimit" class="form-control" value="20" min="1" max="100" title="Max jobs"></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="submit" id="naukriSubmitBtn" class="btn btn-info text-white d-inline-flex align-items-center gap-1">
+                    <svg class="btn-icon-svg" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="10" fill="#ffffff"/><path d="M8 16.5V7.5H10.2L14 13.1V7.5H16V16.5H13.9L10 10.7V16.5H8Z" fill="#0dcaf0"/></svg>
+                    <span>Fetch Naukri Jobs</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Toast Notification -->
+<div class="position-fixed bottom-0 end-0 p-3" style="z-index: 1080;">
+    <div id="appToast" class="toast align-items-center text-bg-dark border-0" role="alert">
+        <div class="d-flex">
+            <div class="toast-body" id="appToastBody">Done</div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="/static/js/app.js"></script>
+</body>
+</html>

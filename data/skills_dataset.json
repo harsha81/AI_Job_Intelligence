@@ -1,0 +1,146 @@
+{
+  "python": {
+    "category": "Programming",
+    "roadmap": ["Data structures & OOP", "Virtual environments & packaging", "Async basics & testing with unittest/pytest"],
+    "project": "Build a CLI expense tracker or REST API service with unit tests.",
+    "resource": "Python Official Tutorial (docs.python.org)"
+  },
+  "fastapi": {
+    "category": "Backend & APIs",
+    "roadmap": ["Path & query parameters", "Pydantic validation schemas", "Dependency injection & database CRUD"],
+    "project": "Create a Task Manager REST API with FastAPI and MySQL.",
+    "resource": "FastAPI Official Documentation (fastapi.tiangolo.com)"
+  },
+  "django": {
+    "category": "Backend & APIs",
+    "roadmap": ["Models & ORM", "Views & templates", "Django REST Framework basics"],
+    "project": "Build a blog or job board web app with user login.",
+    "resource": "Django Girls & Django Official Docs"
+  },
+  "flask": {
+    "category": "Backend & APIs",
+    "roadmap": ["Routing & Blueprints", "Jinja2 templates", "REST endpoints & SQL integration"],
+    "project": "Build a URL shortener web app with SQLite/MySQL.",
+    "resource": "Flask Official Documentation"
+  },
+  "rest api": {
+    "category": "Backend & APIs",
+    "roadmap": ["HTTP methods & status codes", "JSON request/response design", "Pagination, filtering & error handling"],
+    "project": "Design and document a CRUD API in OpenAPI/Swagger.",
+    "resource": "RESTful API Design Best Practices (restfulapi.net)"
+  },
+  "sql": {
+    "category": "Databases",
+    "roadmap": ["SELECT, WHERE, ORDER BY", "INNER/LEFT JOINs & GROUP BY", "Indexes & query optimization"],
+    "project": "Design a normalized 5-table e-commerce schema and write analytical queries.",
+    "resource": "SQLBolt & Mode SQL Tutorial"
+  },
+  "mysql": {
+    "category": "Databases",
+    "roadmap": ["Schema design & foreign keys", "Parameterized queries in Python", "Transactions & indexing"],
+    "project": "Build a Python + MySQL inventory tracker with transactions.",
+    "resource": "MySQL Official Tutorial"
+  },
+  "postgresql": {
+    "category": "Databases",
+    "roadmap": ["PostgreSQL data types & JSONB", "Joins & CTEs", "Indexing & pgvector basics"],
+    "project": "Migrate a FastAPI CRUD service to PostgreSQL.",
+    "resource": "PostgreSQL Tutorial (postgresqltutorial.com)"
+  },
+  "docker": {
+    "category": "DevOps & Cloud",
+    "roadmap": ["Images vs containers", "Writing a clean Dockerfile", "Multi-container apps with Docker Compose"],
+    "project": "Containerize your FastAPI + MySQL application with docker-compose.yml.",
+    "resource": "Docker Getting Started Guide (docs.docker.com)"
+  },
+  "aws": {
+    "category": "DevOps & Cloud",
+    "roadmap": ["IAM & EC2 basics", "S3 object storage", "RDS managed MySQL deployment"],
+    "project": "Deploy a FastAPI backend on EC2 connected to RDS or S3.",
+    "resource": "AWS Skill Builder Cloud Essentials"
+  },
+  "git": {
+    "category": "Version Control",
+    "roadmap": ["add, commit, status, log", "Branching & merging", "Pull requests & resolving conflicts"],
+    "project": "Maintain clean feature branches and PRs on a portfolio repo.",
+    "resource": "Pro Git Book (git-scm.com/book)"
+  },
+  "github": {
+    "category": "Version Control",
+    "roadmap": ["Repositories & READMEs", "Pull requests & issues", "Basic GitHub Actions CI"],
+    "project": "Add an automated test workflow (.github/workflows) to a Python repo.",
+    "resource": "GitHub Skills (skills.github.com)"
+  },
+  "machine learning": {
+    "category": "AI & ML",
+    "roadmap": ["Train/test split & cross-validation", "Regression & classification models", "Precision, recall, F1 & RMSE"],
+    "project": "Train and evaluate a house price or churn predictor with Scikit-learn.",
+    "resource": "Scikit-learn User Guide & Kaggle Intro to ML"
+  },
+  "scikit-learn": {
+    "category": "AI & ML",
+    "roadmap": ["Preprocessing & TF-IDF vectorization", "Pipelines & estimators", "Cosine similarity & model evaluation"],
+    "project": "Build a resume-to-job TF-IDF similarity scorer.",
+    "resource": "Scikit-learn Tutorials (scikit-learn.org)"
+  },
+  "pandas": {
+    "category": "Data Analytics",
+    "roadmap": ["DataFrames & filtering", "Handling missing values & groupby", "Merging datasets & exporting reports"],
+    "project": "Clean and summarize a public job market CSV dataset.",
+    "resource": "Pandas 10 Minutes Guide & Kaggle Pandas"
+  },
+  "numpy": {
+    "category": "Data Analytics",
+    "roadmap": ["Arrays & vectorization", "Broadcasting & slicing", "Dot products & norms for cosine similarity"],
+    "project": "Implement cosine similarity from scratch using NumPy arrays.",
+    "resource": "NumPy Quickstart (numpy.org)"
+  },
+  "rag": {
+    "category": "GenAI",
+    "roadmap": ["Document chunking strategies", "Embeddings & vector search", "Grounded prompt engineering"],
+    "project": "Build a PDF Q&A backend using ChromaDB and an LLM.",
+    "resource": "LangChain / ChromaDB RAG Guides"
+  },
+  "chromadb": {
+    "category": "GenAI",
+    "roadmap": ["Collections & metadata", "Storing embeddings", "Top-k similarity queries"],
+    "project": "Index sample job descriptions in ChromaDB for semantic search.",
+    "resource": "ChromaDB Getting Started Docs"
+  },
+  "sentence transformers": {
+    "category": "GenAI",
+    "roadmap": ["Bi-encoder embeddings (all-MiniLM-L6-v2)", "Cosine similarity scoring", "Semantic search ranking"],
+    "project": "Compare TF-IDF vs Sentence Transformer semantic matching.",
+    "resource": "SBERT Documentation (sbert.net)"
+  },
+  "langchain": {
+    "category": "GenAI",
+    "roadmap": ["Prompt templates & output parsers", "Document loaders & splitters", "Retrieval chains"],
+    "project": "Build a structured resume bullet improver chain.",
+    "resource": "LangChain Python Docs"
+  },
+  "llm": {
+    "category": "GenAI",
+    "roadmap": ["System vs user prompts", "Structured JSON output prompting", "Grounding & hallucination prevention"],
+    "project": "Create an interview Q&A assistant using Groq Llama API.",
+    "resource": "Groq Console & Prompt Engineering Guide"
+  },
+  "power bi": {
+    "category": "Data Analytics",
+    "roadmap": ["Data modeling & relationships", "DAX basics", "Interactive KPI dashboards"],
+    "project": "Create an interactive hiring & job-market dashboard.",
+    "resource": "Microsoft Learn Power BI Path"
+  },
+  "excel": {
+    "category": "Data Analytics",
+    "roadmap": ["XLOOKUP / INDEX-MATCH", "PivotTables & slicers", "Data cleaning formulas"],
+    "project": "Analyze a 500-row job application tracker spreadsheet.",
+    "resource": "Microsoft Excel Training Center"
+  },
+  "react": {
+    "category": "Frontend",
+    "roadmap": ["Components & props", "useState & useEffect hooks", "Fetching REST APIs"],
+    "project": "Build a simple job search dashboard consuming FastAPI endpoints.",
+    "resource": "React Official Docs (react.dev)"
+  }
+}

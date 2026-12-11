@@ -1,0 +1,22 @@
+# Python virtual environment and cache
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Environment variables & secrets
+.env
+
+# Uploaded user files
+uploads/*
+!uploads/.gitkeep
+
+# Build / IDE artifacts
+.dist/
+.vscode/
+.idea/
+
+# Generated local manual PDF
+AI_Career_Intelligence_Complete_Manual.pdf

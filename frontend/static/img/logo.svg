@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="aciGrad" x1="6" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="55%" stop-color="#2563eb"/>
+      <stop offset="100%" stop-color="#7c3aed"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="56" height="56" rx="15" fill="url(#aciGrad)"/>
+  <path d="M22 25C22 22.7909 23.7909 21 26 21H38C40.2091 21 42 22.7909 42 25V27H22V25Z" fill="#e0f2fe" fill-opacity="0.9"/>
+  <rect x="15" y="26" width="34" height="22" rx="6" fill="#ffffff" fill-opacity="0.96"/>
+  <path d="M32 30.5L33.9 35.1L38.5 37L33.9 38.9L32 43.5L30.1 38.9L25.5 37L30.1 35.1L32 30.5Z" fill="url(#aciGrad)"/>
+</svg>

@@ -1,0 +1,37 @@
+[
+  {
+    "title": "Python Backend Developer",
+    "company": "CloudScale Systems",
+    "location": "Hyderabad",
+    "salary": "6-10 LPA",
+    "description": "Job Title: Python Backend Developer\nCompany: CloudScale Systems\nLocation: Hyderabad\nSalary: 6-10 LPA\nExperience: 1-3 years of backend development experience.\nEducation: B.Tech or MCA in Computer Science or related field.\n\nRequired Skills:\n- Strong proficiency in Python, FastAPI, Django, and REST APIs.\n- Hands-on experience with SQL, MySQL, or PostgreSQL.\n- Familiarity with Git, GitHub, and Docker.\n\nPreferred Skills:\n- Exposure to AWS and automated testing."
+  },
+  {
+    "title": "AI / GenAI Backend Engineer",
+    "company": "NeuroStack Labs",
+    "location": "Bengaluru",
+    "salary": "8-14 LPA",
+    "description": "Job Title: AI / GenAI Backend Engineer\nCompany: NeuroStack Labs\nLocation: Bengaluru\nSalary: 8-14 LPA\nExperience: 0-2 years (Freshers with strong AI projects welcome).\nEducation: MCA, B.Tech, or M.Tech.\n\nRequired Skills:\n- Python, FastAPI, REST APIs, and SQL/MySQL.\n- Experience building RAG pipelines using LangChain, LLM APIs, ChromaDB, and Sentence Transformers.\n\nPreferred Skills:\n- Knowledge of Docker, AWS, and Scikit-learn."
+  },
+  {
+    "title": "Data Analyst",
+    "company": "MetricPulse Analytics",
+    "location": "Remote",
+    "salary": "4-7 LPA",
+    "description": "Job Title: Data Analyst\nCompany: MetricPulse Analytics\nLocation: Remote\nSalary: 4-7 LPA\nExperience: 0-2 years (Fresher / Entry-level).\nEducation: B.Sc, BCA, B.Tech, or MCA.\n\nRequired Skills:\n- Strong SQL and MySQL querying skills.\n- Proficiency in Python, Pandas, NumPy, Excel, and Power BI.\n\nPreferred Skills:\n- Basic knowledge of Scikit-learn and Git."
+  },
+  {
+    "title": "Junior Machine Learning Engineer",
+    "company": "Visionary AI",
+    "location": "Pune",
+    "salary": "7-12 LPA",
+    "description": "Job Title: Junior Machine Learning Engineer\nCompany: Visionary AI\nLocation: Pune\nSalary: 7-12 LPA\nExperience: 1-2 years of applied ML experience.\nEducation: B.Tech, M.Tech, or MCA.\n\nRequired Skills:\n- Python, Scikit-learn, Pandas, NumPy, Machine Learning, and Deep Learning.\n- Experience with PyTorch or TensorFlow and SQL.\n\nPreferred Skills:\n- FastAPI, Docker, and Generative AI."
+  },
+  {
+    "title": "Associate Software Developer (Fresher)",
+    "company": "BrightPath Tech",
+    "location": "Chennai",
+    "salary": "4-6 LPA",
+    "description": "Job Title: Associate Software Developer (Fresher)\nCompany: BrightPath Tech\nLocation: Chennai\nSalary: 4-6 LPA\nExperience: Fresher (0-1 years).\nEducation: B.Tech, BCA, B.Sc, or MCA.\n\nRequired Skills:\n- Python or Java programming fundamentals.\n- SQL, MySQL, HTML, CSS, JavaScript, and Git.\n\nPreferred Skills:\n- Django, Flask, or React."
+  }
+]

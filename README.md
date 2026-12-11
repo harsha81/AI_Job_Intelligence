@@ -251,3 +251,9 @@ The repository includes **8 `unittest` test modules** (24 tests) covering parsin
 ```bash
 python -m unittest discover -s tests -v
 ```
+
+---
+
+## Acknowledgments
+
+Built with **Google Antigravity** (AI coding assistant) for backend/ML architecture, MySQL deduplication, Apify LinkedIn & Naukri integration, dashboard UI, and automated test coverage.

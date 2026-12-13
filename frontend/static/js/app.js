@@ -2,10 +2,19 @@ let appChart = null;
 let cachedResumes = [];
 let toastInstance = null;
 
+const INITIAL_JOBS_VISIBLE = 20;
+const FETCH_COOLDOWN_DAYS = 5;
+const FETCH_COOLDOWN_MS = FETCH_COOLDOWN_DAYS * 24 * 60 * 60 * 1000;
+
+let displayedJobs = [];
+let displayedJobsRanked = false;
+let visibleJobsLimit = INITIAL_JOBS_VISIBLE;
+let serverCooldowns = { linkedin: null, naukri: null };
+
 const PANE_TITLES = {
     "pane-overview": "Dashboard Overview",
     "pane-resumes": "Resumes & AI Optimizer",
-    "pane-jobs": "Jobs, Apify & Compatibility Matching",
+    "pane-jobs": "Jobs & Compatibility Matching",
     "pane-interview": "Interview Preparation",
     "pane-applications": "Applications & Saved Jobs",
 };
@@ -42,6 +51,100 @@ function scoreColor(score) {
     if (score >= 70) return "success";
     if (score >= 45) return "warning";
     return "danger";
+}
+
+function sanitizeUiError(msg) {
+    return String(msg || "Request failed").replace(/apify/gi, "job import service");
+}
+
+function safeApplyUrl(url) {
+    const trimmed = String(url || "").trim();
+    return /^https?:\/\//i.test(trimmed) ? trimmed : "";
+}
+
+function buildApplyLinkHtml(url, label = "Apply") {
+    const validUrl = safeApplyUrl(url);
+    if (!validUrl) return "";
+    return `<a href="${esc(validUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-primary"><i class="bi bi-box-arrow-up-right me-1"></i>${esc(label)}</a>`;
+}
+
+function getLocalFetchTimestamp(provider) {
+    try {
+        const raw = localStorage.getItem(`careerIntel_lastFetch_${provider}`);
+        const num = raw ? Number(raw) : 0;
+        return Number.isFinite(num) && num > 0 ? num : 0;
+    } catch {
+        return 0;
+    }
+}
+
+function setLocalFetchTimestamp(provider, timestampMs = Date.now()) {
+    try {
+        localStorage.setItem(`careerIntel_lastFetch_${provider}`, String(timestampMs));
+    } catch {
+        // Ignore storage errors in restricted contexts
+    }
+}
+
+async function loadFetchCooldowns() {
+    try {
+        const data = await api("/jobs/fetch-cooldown");
+        serverCooldowns = {
+            linkedin: data.linkedin || null,
+            naukri: data.naukri || null,
+        };
+    } catch {
+        // Keep existing or localStorage fallback if cooldown endpoint is temporarily unavailable
+    }
+}
+
+function getEffectiveCooldown(provider) {
+    const srv = serverCooldowns[provider];
+    const srvMs = srv && srv.last_fetched_at ? Date.parse(srv.last_fetched_at) : 0;
+    const localMs = getLocalFetchTimestamp(provider);
+    const lastFetchedMs = Math.max(Number.isFinite(srvMs) ? srvMs : 0, localMs);
+
+    if (!lastFetchedMs) {
+        return { inCooldown: false, remainingDays: 0, remainingMs: 0, lastFetchedMs: 0, endsAtMs: 0 };
+    }
+
+    const endsAtMs = lastFetchedMs + FETCH_COOLDOWN_MS;
+    const remainingMs = Math.max(0, endsAtMs - Date.now());
+    const inCooldown = remainingMs > 0;
+    const remainingDays = inCooldown ? Math.max(1, Math.ceil(remainingMs / (24 * 60 * 60 * 1000))) : 0;
+    return { inCooldown, remainingDays, remainingMs, lastFetchedMs, endsAtMs };
+}
+
+function showCooldownPopup(provider, cooldown) {
+    const label = provider === "naukri" ? "Naukri" : "LinkedIn";
+    const dayWord = cooldown.remainingDays === 1 ? "day" : "days";
+    const lastDateStr = new Date(cooldown.lastFetchedMs).toLocaleString();
+    const endDateStr = new Date(cooldown.endsAtMs).toLocaleString();
+
+    document.getElementById("cooldownModalTitle").innerHTML =
+        `<i class="bi bi-hourglass-split me-2 text-warning"></i>${label} Fetch Cooldown Active`;
+    document.getElementById("cooldownModalBody").innerHTML = `
+        <p class="mb-2">You already fetched <strong>${label}</strong> jobs recently.</p>
+        <div class="alert alert-warning py-2 small mb-2">
+            <strong>Cooldown ends in ${cooldown.remainingDays} ${dayWord}.</strong> Please try again after 5 days.
+        </div>
+        <div class="small text-muted">
+            <div><strong>Last fetched:</strong> ${esc(lastDateStr)}</div>
+            <div><strong>Available again:</strong> ${esc(endDateStr)}</div>
+        </div>
+    `;
+    bootstrap.Modal.getOrCreateInstance(document.getElementById("fetchCooldownModal")).show();
+}
+
+async function openJobFetchModal(provider) {
+    await loadFetchCooldowns();
+    const cooldown = getEffectiveCooldown(provider);
+    if (cooldown.inCooldown) {
+        showCooldownPopup(provider, cooldown);
+        return;
+    }
+    const modalId = provider === "naukri" ? "naukriModal" : "apifyModal";
+    bootstrap.Modal.getOrCreateInstance(document.getElementById(modalId)).show();
 }
 
 function renderActiveResumeDetails() {
@@ -95,14 +198,68 @@ async function loadResumes() {
     renderActiveResumeDetails();
 }
 
-function renderJobCards(items, isRanked = false) {
-    const container = document.getElementById("jobsListContainer");
-    if (!items.length) {
-        container.innerHTML = '<p class="text-muted small mb-0">No jobs found. Load sample jobs, paste a JD, or fetch from LinkedIn.</p>';
+function renderJobsPaginationBar() {
+    const bar = document.getElementById("jobsPaginationBar");
+    if (!bar) return;
+    const total = displayedJobs.length;
+    if (!total) {
+        bar.innerHTML = "";
         return;
     }
 
-    container.innerHTML = items.map((j) => {
+    const shown = Math.min(visibleJobsLimit, total);
+    const remaining = total - shown;
+    let buttonsHtml = "";
+    if (remaining > 0) {
+        buttonsHtml = `
+            <div class="d-flex gap-2">
+                <button class="btn btn-sm btn-outline-primary" onclick="loadMoreJobs()"><i class="bi bi-plus-circle me-1"></i>Load 20 More</button>
+                <button class="btn btn-sm btn-primary" onclick="showAllJobs()"><i class="bi bi-chevron-double-down me-1"></i>More (Show All ${total})</button>
+            </div>
+        `;
+    } else if (total > INITIAL_JOBS_VISIBLE) {
+        buttonsHtml = `
+            <button class="btn btn-sm btn-outline-secondary" onclick="collapseJobsList()"><i class="bi bi-chevron-double-up me-1"></i>Show Less (Top ${INITIAL_JOBS_VISIBLE})</button>
+        `;
+    }
+
+    bar.innerHTML = `
+        <span class="small text-muted">Showing <strong>${shown}</strong> of <strong>${total}</strong> jobs</span>
+        ${buttonsHtml}
+    `;
+}
+
+function loadMoreJobs() {
+    visibleJobsLimit += INITIAL_JOBS_VISIBLE;
+    renderJobCards(displayedJobs, displayedJobsRanked, false);
+}
+
+function showAllJobs() {
+    visibleJobsLimit = displayedJobs.length;
+    renderJobCards(displayedJobs, displayedJobsRanked, false);
+}
+
+function collapseJobsList() {
+    visibleJobsLimit = INITIAL_JOBS_VISIBLE;
+    renderJobCards(displayedJobs, displayedJobsRanked, false);
+}
+
+function renderJobCards(items, isRanked = false, resetLimit = true) {
+    displayedJobs = items || [];
+    displayedJobsRanked = isRanked;
+    if (resetLimit) {
+        visibleJobsLimit = INITIAL_JOBS_VISIBLE;
+    }
+
+    const container = document.getElementById("jobsListContainer");
+    if (!displayedJobs.length) {
+        container.innerHTML = '<p class="text-muted small mb-0">No jobs found. Load sample jobs, paste a JD, or fetch from LinkedIn / Naukri.</p>';
+        renderJobsPaginationBar();
+        return;
+    }
+
+    const visibleItems = displayedJobs.slice(0, visibleJobsLimit);
+    container.innerHTML = visibleItems.map((j) => {
         const id = j.job_id || j.id;
         const title = j.job_title || j.title;
         const matched = j.matched_skills || [...(j.matched_required_skills || []), ...(j.matched_preferred_skills || [])];
@@ -121,13 +278,14 @@ function renderJobCards(items, isRanked = false) {
 
         return `
             <div class="border rounded-3 p-3 mb-2">
-                <div class="d-flex justify-content-between align-items-start gap-2">
+                <div class="d-flex justify-content-between align-items-start gap-2 flex-wrap">
                     <div>
                         <div class="fw-semibold">${esc(title)}</div>
                         <div class="small text-muted">${esc(j.company || "Company N/A")} • ${esc(j.location || "Location N/A")}</div>
                         ${scoreHtml}
                     </div>
-                    <div class="d-flex gap-1 flex-shrink-0">
+                    <div class="d-flex gap-1 flex-shrink-0 flex-wrap">
+                        ${buildApplyLinkHtml(j.apply_url)}
                         <button class="btn btn-sm btn-outline-primary" onclick="inspectSkillGap(${id})"><i class="bi bi-bar-chart-steps me-1"></i>Skill Gap</button>
                         <button class="btn btn-sm ${j.is_saved ? "btn-success" : "btn-outline-success"}" onclick="saveJobBookmark(${id})"><i class="bi ${j.is_saved ? "bi-bookmark-check-fill" : "bi-bookmark"} me-1"></i>${j.is_saved ? "Saved" : "Save"}</button>
                         <button class="btn btn-sm btn-outline-danger" onclick="deleteSingleJob(${id})" title="Delete job"><i class="bi bi-trash3"></i></button>
@@ -137,6 +295,7 @@ function renderJobCards(items, isRanked = false) {
             </div>
         `;
     }).join("");
+    renderJobsPaginationBar();
 }
 
 async function loadJobs() {
@@ -144,10 +303,10 @@ async function loadJobs() {
     const opts = data.jobs.map((j) => `<option value="${j.id}">#${j.id} - ${esc(j.title)}${j.company ? " (" + esc(j.company) + ")" : ""}</option>`).join("");
     document.getElementById("optimizeJobSelect").innerHTML = '<option value="">Optional Target Job...</option>' + opts;
     document.getElementById("interviewJobSelect").innerHTML = '<option value="">General Role Questions</option>' + opts;
-    renderJobCards(data.jobs.slice(0, 20), false);
+    renderJobCards(data.jobs, false, true);
 }
 
-async function loadRecommendations() {
+async function loadRecommendations(topK = 10) {
     const resumeId = getResumeId();
     const tbody = document.getElementById("overviewRecsBody");
     if (!resumeId) {
@@ -156,6 +315,7 @@ async function loadRecommendations() {
     }
 
     const params = new URLSearchParams();
+    params.append("top_k", String(topK));
     const loc = document.getElementById("filterLocation").value.trim();
     const role = document.getElementById("filterRole").value.trim();
     const maxExp = document.getElementById("filterMaxExp").value.trim();
@@ -181,7 +341,12 @@ async function loadRecommendations() {
                 </div>
             </td>
             <td>${r.missing_skills.slice(0, 3).map((s) => `<span class="skill-chip chip-miss">${esc(s)}</span>`).join("") || '<span class="text-success small">None</span>'}</td>
-            <td><button class="btn btn-sm btn-outline-primary" onclick="inspectSkillGap(${r.job_id}, true)"><i class="bi bi-bar-chart-steps me-1"></i>Gap</button></td>
+            <td>
+                <div class="d-flex gap-1">
+                    ${buildApplyLinkHtml(r.apply_url)}
+                    <button class="btn btn-sm btn-outline-primary" onclick="inspectSkillGap(${r.job_id}, true)"><i class="bi bi-bar-chart-steps me-1"></i>Gap</button>
+                </div>
+            </td>
         </tr>
     `).join("");
 
@@ -196,11 +361,11 @@ async function loadRecommendations() {
 
 async function filterJobsView() {
     try {
-        const recs = await loadRecommendations();
-        renderJobCards(recs, true);
+        const recs = await loadRecommendations(500);
+        renderJobCards(recs, true, true);
         showToast(`Showing ${recs.length} filtered job(s).`);
     } catch (err) {
-        showToast(err.message);
+        showToast(sanitizeUiError(err.message));
     }
 }
 
@@ -232,11 +397,17 @@ async function inspectSkillGap(jobId, openJobsPane = false) {
     if (!resumeId) return showToast("Please select a resume first.");
     if (openJobsPane) switchPane("pane-jobs");
 
+    const matchedJob = displayedJobs.find((j) => Number(j.job_id || j.id) === Number(jobId));
+    const applyBtnHtml = buildApplyLinkHtml(matchedJob?.apply_url, "Apply on Site");
+
     const gap = await api(`/matching/skill-gap/${resumeId}/${jobId}`);
     const panel = document.getElementById("skillGapDetailPanel");
     panel.style.display = "block";
     document.getElementById("skillGapDetailContent").innerHTML = `
-        <p class="small mb-2"><strong>Target Role:</strong> ${esc(gap.job_title)}</p>
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+            <p class="small mb-0"><strong>Target Role:</strong> ${esc(gap.job_title)}</p>
+            ${applyBtnHtml}
+        </div>
         <div class="mb-3">${gap.candidate_skill_levels.map((s) => `<span class="skill-chip chip-info">${esc(s.skill)}: ${esc(s.level)}</span>`).join("")}</div>
         ${gap.learning_roadmap.map((item) => `
             <div class="border rounded p-2 mb-2 small">
@@ -266,7 +437,7 @@ async function runResumeOptimizer() {
             }),
         });
         document.getElementById("optimizerResultBox").innerHTML = `
-            <div class="alert alert-info py-2 small">${esc(data.honesty_note)} (${esc(data.provider)})</div>
+            <div class="alert alert-info py-2 small">${esc(data.honesty_note)}</div>
             <div class="row g-2 mb-3">
                 <div class="col-md-6"><div class="compare-box"><strong>Original Summary</strong>\n${esc(data.summary_comparison.original)}</div></div>
                 <div class="col-md-6"><div class="compare-box border-success"><strong>Improved Summary</strong>\n${esc(data.summary_comparison.improved)}</div></div>
@@ -322,9 +493,12 @@ async function loadSavedJobs() {
     const data = await api(`/recommendations/saved/${resumeId}`);
     box.innerHTML = data.saved_jobs.length
         ? data.saved_jobs.map((j) => `
-            <div class="d-flex justify-content-between align-items-center border-bottom py-2">
+            <div class="d-flex justify-content-between align-items-center border-bottom py-2 gap-2">
                 <div><strong>${esc(j.title)}</strong><div class="text-muted">${esc(j.company || "")}</div></div>
-                <button class="btn btn-sm btn-outline-danger" onclick="removeSaved(${j.id})"><i class="bi bi-bookmark-x me-1"></i>Remove</button>
+                <div class="d-flex gap-1 flex-shrink-0">
+                    ${buildApplyLinkHtml(j.apply_url)}
+                    <button class="btn btn-sm btn-outline-danger" onclick="removeSaved(${j.id})"><i class="bi bi-bookmark-x me-1"></i>Remove</button>
+                </div>
             </div>`).join("")
         : "No saved jobs yet.";
 }
@@ -449,6 +623,14 @@ document.getElementById("jobCreateForm").addEventListener("submit", async (e) =>
 
 document.getElementById("apifyFetchForm").addEventListener("submit", async (e) => {
     e.preventDefault();
+    await loadFetchCooldowns();
+    const cooldown = getEffectiveCooldown("linkedin");
+    if (cooldown.inCooldown) {
+        bootstrap.Modal.getOrCreateInstance(document.getElementById("apifyModal")).hide();
+        showCooldownPopup("linkedin", cooldown);
+        return;
+    }
+
     const btn = document.getElementById("apifySubmitBtn");
     btn.disabled = true;
     btn.innerHTML = '<i class="bi bi-hourglass-split me-1"></i>Fetching...';
@@ -466,11 +648,12 @@ document.getElementById("apifyFetchForm").addEventListener("submit", async (e) =
                 count: Number(document.getElementById("apifyCount").value) || 10,
             }),
         });
+        setLocalFetchTimestamp("linkedin");
         bootstrap.Modal.getInstance(document.getElementById("apifyModal")).hide();
-        showToast(`Fetched ${d.fetched_count} LinkedIn jobs (${d.inserted} saved, ${d.duplicates} duplicates).`);
-        await Promise.all([loadJobs(), refreshSummary(), loadRecommendations()]);
+        showToast(`Fetched ${d.fetched_count} LinkedIn jobs (${d.inserted} saved, ${d.duplicates} duplicates). Next fetch in 5 days.`);
+        await Promise.all([loadJobs(), refreshSummary(), loadRecommendations(), loadFetchCooldowns()]);
     } catch (err) {
-        showToast(err.message);
+        showToast(sanitizeUiError(err.message));
     } finally {
         btn.disabled = false;
         btn.innerHTML = '<i class="bi bi-linkedin me-1"></i>Fetch Jobs';
@@ -479,6 +662,14 @@ document.getElementById("apifyFetchForm").addEventListener("submit", async (e) =
 
 document.getElementById("naukriFetchForm").addEventListener("submit", async (e) => {
     e.preventDefault();
+    await loadFetchCooldowns();
+    const cooldown = getEffectiveCooldown("naukri");
+    if (cooldown.inCooldown) {
+        bootstrap.Modal.getOrCreateInstance(document.getElementById("naukriModal")).hide();
+        showCooldownPopup("naukri", cooldown);
+        return;
+    }
+
     const btn = document.getElementById("naukriSubmitBtn");
     const defaultHtml = btn.innerHTML;
     btn.disabled = true;
@@ -499,11 +690,12 @@ document.getElementById("naukriFetchForm").addEventListener("submit", async (e) 
                 limit: Number(document.getElementById("naukriLimit").value) || 20,
             }),
         });
+        setLocalFetchTimestamp("naukri");
         bootstrap.Modal.getInstance(document.getElementById("naukriModal")).hide();
-        showToast(`Fetched ${d.fetched_count} Naukri jobs (${d.inserted} saved, ${d.duplicates} duplicates).`);
-        await Promise.all([loadJobs(), refreshSummary(), loadRecommendations()]);
+        showToast(`Fetched ${d.fetched_count} Naukri jobs (${d.inserted} saved, ${d.duplicates} duplicates). Next fetch in 5 days.`);
+        await Promise.all([loadJobs(), refreshSummary(), loadRecommendations(), loadFetchCooldowns()]);
     } catch (err) {
-        showToast(err.message);
+        showToast(sanitizeUiError(err.message));
     } finally {
         btn.disabled = false;
         btn.innerHTML = defaultHtml;
@@ -534,5 +726,5 @@ window.addEventListener("DOMContentLoaded", async () => {
     const appDate = document.getElementById("appDate");
     if (appDate) appDate.valueAsDate = new Date();
     await loadResumes();
-    await Promise.all([loadJobs(), refreshSummary(), loadRecommendations(), loadSavedJobs(), loadApplications()]);
+    await Promise.all([loadJobs(), refreshSummary(), loadRecommendations(), loadSavedJobs(), loadApplications(), loadFetchCooldowns()]);
 });

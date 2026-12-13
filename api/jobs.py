@@ -7,6 +7,7 @@ from database.crud import (
     delete_expired_fetched_jobs,
     delete_job,
     get_all_jobs,
+    get_fetch_cooldown_status,
     get_job_by_id,
     remove_duplicate_jobs,
     save_job,
@@ -171,6 +172,12 @@ def cleanup_duplicate_jobs():
         **result,
         "message": f"Removed {result['removed_count']} duplicate job(s). {result['remaining_jobs']} unique job(s) remaining.",
     }
+
+
+@router.get("/fetch-cooldown")
+def job_fetch_cooldown():
+    """Return 5-day fetch cooldown status for LinkedIn and Naukri job imports."""
+    return get_fetch_cooldown_status(cooldown_days=5)
 
 
 @router.get("/{job_id}")

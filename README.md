@@ -32,7 +32,7 @@ flowchart TD
 ## Screenshots & UI Walkthrough
 
 ### 1. Dashboard Overview (`/dashboard`)
-Displays live KPI cards (`Resumes`, `Total Jobs`, `Matching Jobs`, `Avg Match`, `Applications`, `Interviews`), top job compatibility recommendations with one-click **Gap** inspection, an interactive **Application Pipeline** doughnut chart (Chart.js), and a **Skill Gap Snapshot** for the highest-matching role.
+Displays live KPI cards (`Resumes`, `Total Jobs`, `Matching Jobs`, `Avg Match`, `Applications`, `Interviews`), top job compatibility recommendations with direct **Apply** links and one-click **Gap** inspection, an interactive **Application Pipeline** doughnut chart (Chart.js), and a **Skill Gap Snapshot** for the highest-matching role.
 
 ![Dashboard Overview](docs/screenshots/01-dashboard-overview.png)
 
@@ -41,23 +41,28 @@ Supports `.pdf` and `.docx` uploads (including DOCX tables) with SHA-256 dedupli
 
 ![Resumes and AI Resume Optimizer](docs/screenshots/02-resumes-optimizer.png)
 
-### 3. Jobs, Apify Scraping & Compatibility Matching
-Provides buttons to **Paste JD**, **Fetch LinkedIn** (Apify), **Fetch Naukri** (Apify), load **Sample Jobs**, run **Clean Duplicates** / **Clean >30d**, filter by location/role/experience, and rank all stored jobs with weighted compatibility bars, matched/missing skill chips, and **Skill Gap** / **Save** actions.
+### 3. Jobs, Scraping & Compatibility Matching
+Provides buttons to **Paste JD**, **Fetch LinkedIn**, **Fetch Naukri**, load **Sample Jobs**, run **Clean Duplicates** / **Clean >30d**, filter by location/role/experience, rank all stored jobs with weighted compatibility bars, open direct **Apply** links to the original job posting, and expand the full job list with **Load 20 More** / **More (Show All)**.
 
 ![Jobs and Compatibility Matching](docs/screenshots/03-jobs-matching.png)
 
-### 4. Interview Preparation & Answer Evaluation
+### 4. 5-Day Fetch Cooldown Protection
+Tracks recent LinkedIn and Naukri job imports across MySQL and the browser and displays a cooldown popup whenever a source is clicked again within 5 days, showing remaining days and the exact unlock time.
+
+![5-Day Fetch Cooldown Popup](docs/screenshots/07-fetch-cooldown-popup.png)
+
+### 5. Interview Preparation & Answer Evaluation
 Generates tailored **Technical** and **HR** interview questions (from Groq LLM or local fallback templates) for a role or target job, includes expandable sample answers, and lets candidates submit practice responses for `0–100` scoring and feedback.
 
 ![Interview Preparation](docs/screenshots/04-interview-prep.png)
 
-### 5. Applications & Saved Jobs Tracker
-Lets candidates log and update job applications across `applied`, `shortlisted`, `interview`, `offer`, and `rejected` stages while keeping bookmarked jobs accessible alongside the tracker.
+### 6. Applications & Saved Jobs Tracker
+Lets candidates log and update job applications across `applied`, `shortlisted`, `interview`, `offer`, and `rejected` stages while keeping bookmarked jobs and direct **Apply** links accessible alongside the tracker.
 
 ![Applications and Saved Jobs](docs/screenshots/05-applications-saved.png)
 
-### 6. Interactive Swagger / OpenAPI Docs (`/docs`)
-Auto-generated OpenAPI 3.1 documentation covering all 36 REST endpoints across `Resumes`, `Jobs`, `Apify`, `Matching`, `Recommendations`, `Interview Preparation`, and `Applications`.
+### 7. Interactive Swagger / OpenAPI Docs (`/docs`)
+Auto-generated OpenAPI 3.1 documentation covering all 37 REST endpoints across `Resumes`, `Jobs`, `Apify`, `Matching`, `Recommendations`, `Interview Preparation`, and `Applications`.
 
 ![Swagger API Docs](docs/screenshots/06-swagger-api-docs.png)
 
@@ -121,7 +126,7 @@ AI_Job_Intelligence/
 ├── frontend/
 │   ├── templates/dashboard.html # 5-pane responsive SaaS dashboard + modals
 │   └── static/                  # css/style.css, js/app.js, img/logo.svg
-└── tests/                       # 8 unittest modules (24 automated unit & TestClient tests)
+└── tests/                       # 8 unittest modules (25 automated unit & TestClient tests)
 ```
 
 ---
@@ -166,7 +171,7 @@ Final Score = (0.5 × Skill Match) + (0.3 × Semantic Similarity) + (0.2 × Expe
 ### 5. Interview Preparation, Application Tracker & SaaS Dashboard
 - **Interview Prep (`/interview`):** Generates Technical & HR Q&A pairs tailored to a resume and/or target job, stores them in `interview_questions`, and evaluates candidate answers on a `0–100` scale with feedback (via Groq or local keyword-overlap + depth rubric).
 - **Application Tracker (`/applications`):** Tracks `applied`, `shortlisted`, `interview`, `offer`, and `rejected` statuses with interview dates and notes.
-- **SaaS Dashboard (`/dashboard`):** 5-pane responsive UI (**Overview**, **Resumes & Optimizer**, **Jobs & Matching**, **Interview Prep**, **Applications & Saved**) with 6 live KPI cards, Chart.js doughnut pipeline chart, modals for JD paste / LinkedIn / Naukri, **Clean Duplicates**, and per-job actions.
+- **SaaS Dashboard (`/dashboard`):** 5-pane responsive UI (**Overview**, **Resumes & Optimizer**, **Jobs & Matching**, **Interview Prep**, **Applications & Saved**) with 6 live KPI cards, Chart.js doughnut pipeline chart, **More (Show All)** pagination, direct **Apply** links (`apply_url`), a **5-day cooldown popup** on LinkedIn/Naukri fetches, **Clean Duplicates**, and per-job actions.
 
 ---
 
@@ -187,10 +192,10 @@ Initialized automatically on startup via `ensure_all_tables()` in `database/db.p
 
 ---
 
-## REST API Endpoints (36 Routes)
+## REST API Endpoints (37 Routes)
 
 <details>
-<summary><strong>View all 36 HTTP endpoints across all routers</strong></summary>
+<summary><strong>View all 37 HTTP endpoints across all routers</strong></summary>
 
 | Group | Method | Endpoint | Description |
 | :--- | :--- | :--- | :--- |
@@ -208,6 +213,7 @@ Initialized automatically on startup via `ensure_all_tables()` in `database/db.p
 | | `GET` | `/jobs` | List jobs with `location`, `title`, and `skill` filters |
 | | `DELETE` | `/jobs/cleanup-expired` | Delete fetched LinkedIn/Naukri jobs older than `days` |
 | | `DELETE` | `/jobs/cleanup-duplicates` | Deduplicate stored jobs & migrate bookmarks/applications |
+| | `GET` | `/jobs/fetch-cooldown` | Check 5-day fetch cooldown status for LinkedIn & Naukri |
 | | `GET` | `/jobs/{job_id}` | Get single job record |
 | | `DELETE` | `/jobs/{job_id}` | Delete single job record |
 | **Apify** | `GET` | `/apify/status` | Check `APIFY_API_TOKEN` config & LinkedIn/Naukri actor IDs |
@@ -280,7 +286,7 @@ Open in your browser:
 
 ## Running Tests
 
-The repository includes **8 `unittest` test modules** (24 tests) covering parsing, SHA-256 deduplication, job cleanup, mocked Apify LinkedIn & Naukri scraping, weighted matching, recommendations, skill gaps, resume optimization, interview evaluation, application tracking, and dashboard routes:
+The repository includes **8 `unittest` test modules** (25 tests) covering parsing, SHA-256 deduplication, job cleanup, `apply_url` extraction & cooldown checks, mocked Apify LinkedIn & Naukri scraping, weighted matching, recommendations, skill gaps, resume optimization, interview evaluation, application tracking, and dashboard routes:
 
 ```bash
 python -m unittest discover -s tests -v

@@ -237,6 +237,38 @@ class TestJobsAPI(unittest.TestCase):
                 for jid in created_job_ids:
                     client.delete(f"/jobs/{jid}")
 
+    def test_apply_url_and_fetch_cooldown_endpoint(self):
+        created_job_id = None
+        with TestClient(app) as client:
+            try:
+                jd_with_url = (
+                    "Job Title: Cooldown Test Engineer\n"
+                    "Company: TestURL Labs\n"
+                    "Location: Bengaluru\n"
+                    "Source URL: https://www.naukri.com/job-listings-test-9991\n\n"
+                    "Required Skills: Python, FastAPI\nToken: cooldown-url-9991"
+                )
+                parsed = parse_job_description(jd_with_url)
+                created_job_id = save_job(parsed, source="apify_naukri")["job_id"]
+
+                job_resp = client.get(f"/jobs/{created_job_id}")
+                self.assertEqual(job_resp.status_code, 200)
+                self.assertEqual(
+                    job_resp.json().get("apply_url"),
+                    "https://www.naukri.com/job-listings-test-9991",
+                )
+
+                cooldown_resp = client.get("/jobs/fetch-cooldown")
+                self.assertEqual(cooldown_resp.status_code, 200, cooldown_resp.text)
+                cd = cooldown_resp.json()
+                self.assertEqual(cd["cooldown_days"], 5)
+                self.assertTrue(cd["naukri"]["in_cooldown"])
+                self.assertGreaterEqual(cd["naukri"]["remaining_days"], 1)
+                self.assertLessEqual(cd["naukri"]["remaining_days"], 5)
+            finally:
+                if created_job_id is not None:
+                    client.delete(f"/jobs/{created_job_id}")
+
 
 if __name__ == "__main__":
     unittest.main()

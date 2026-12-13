@@ -57,6 +57,7 @@ def recommend_jobs_for_resume(
                 "title": job["title"],
                 "company": job.get("company"),
                 "location": job.get("location"),
+                "apply_url": job.get("apply_url"),
                 "salary": job.get("salary"),
                 "experience_required": job.get("experience_required"),
                 "final_score": match["final_score"],

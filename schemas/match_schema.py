@@ -19,6 +19,8 @@ class MatchResponse(BaseModel):
     job_id: int
     job_title: str
     company: str | None = None
+    location: str | None = None
+    apply_url: str | None = None
     final_score: float
     skill_score: float
     semantic_score: float

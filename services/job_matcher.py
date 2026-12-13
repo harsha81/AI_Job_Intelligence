@@ -207,6 +207,8 @@ def match_resume_to_job(
         "job_id": job["id"],
         "job_title": job["title"],
         "company": job.get("company"),
+        "location": job.get("location"),
+        "apply_url": job.get("apply_url"),
         "final_score": final_score,
         "skill_score": skill_result["skill_score"],
         "semantic_score": semantic_score,

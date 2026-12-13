@@ -1,4 +1,7 @@
+from datetime import datetime, timedelta
 import json
+import math
+import re
 import mysql.connector
 
 from database.db import db_cursor
@@ -138,10 +141,25 @@ def delete_resume(resume_id: int) -> bool:
 
 # --- Jobs ---
 
+def extract_source_url(raw_text: str | None) -> str | None:
+    """Extract a valid http(s) job application URL from a stored job's raw text."""
+    if not raw_text:
+        return None
+    for line in raw_text.splitlines():
+        stripped = line.strip()
+        if stripped.lower().startswith("source url:"):
+            url = stripped.split(":", 1)[1].strip()
+            if url.startswith(("http://", "https://")):
+                return url
+    match = re.search(r"https?://[^\s<>)\"']+", raw_text)
+    return match.group(0).rstrip(".,;:") if match else None
+
+
 def _deserialize_job_row(row: dict) -> dict:
     row["education_required"] = _parse_json_field(row.get("education_required"), [])
     row["required_skills"] = _parse_json_field(row.get("required_skills"), [])
     row["preferred_skills"] = _parse_json_field(row.get("preferred_skills"), [])
+    row["apply_url"] = extract_source_url(row.get("raw_text"))
     return _serialize_dates(row, ("created_at",))
 
 
@@ -251,6 +269,58 @@ def delete_job(job_id: int) -> bool:
     with db_cursor(commit=True) as (_, cursor):
         cursor.execute("DELETE FROM jobs WHERE id = %s", (job_id,))
         return cursor.rowcount > 0
+
+
+def get_fetch_cooldown_status(cooldown_days: int = 5) -> dict:
+    """Return 5-day fetch cooldown status for LinkedIn and Naukri job imports."""
+    source_map = {
+        "apify_linkedin": "linkedin",
+        "apify_naukri": "naukri",
+    }
+    latest_by_provider: dict[str, datetime | None] = {"linkedin": None, "naukri": None}
+
+    with db_cursor(dictionary=True) as (_, cursor):
+        cursor.execute(
+            """
+            SELECT source, MAX(created_at) AS last_fetched_at
+            FROM jobs
+            WHERE source IN ('apify_linkedin', 'apify_naukri')
+            GROUP BY source
+            """
+        )
+        for row in cursor.fetchall():
+            key = source_map.get(row.get("source"))
+            if key and row.get("last_fetched_at"):
+                latest_by_provider[key] = row["last_fetched_at"]
+
+    now = datetime.now()
+    result: dict = {"cooldown_days": cooldown_days}
+    for provider, last_dt in latest_by_provider.items():
+        if not last_dt:
+            result[provider] = {
+                "in_cooldown": False,
+                "cooldown_days": cooldown_days,
+                "last_fetched_at": None,
+                "cooldown_ends_at": None,
+                "remaining_seconds": 0,
+                "remaining_days": 0,
+            }
+            continue
+
+        ends_at = last_dt + timedelta(days=cooldown_days)
+        remaining_seconds = max(0, int((ends_at - now).total_seconds()))
+        in_cooldown = remaining_seconds > 0
+        remaining_days = math.ceil(remaining_seconds / 86400) if in_cooldown else 0
+        result[provider] = {
+            "in_cooldown": in_cooldown,
+            "cooldown_days": cooldown_days,
+            "last_fetched_at": last_dt.isoformat(),
+            "cooldown_ends_at": ends_at.isoformat(),
+            "remaining_seconds": remaining_seconds,
+            "remaining_days": remaining_days,
+        }
+
+    return result
 
 
 def delete_expired_fetched_jobs(days: int = 30) -> int:
@@ -433,7 +503,7 @@ def get_matches_for_resume(resume_id: int) -> list[dict]:
     with db_cursor(dictionary=True) as (_, cursor):
         cursor.execute(
             """
-            SELECT m.*, j.title AS job_title, j.company, j.location
+            SELECT m.*, j.title AS job_title, j.company, j.location, j.raw_text
             FROM resume_job_matches m
             INNER JOIN jobs j ON m.job_id = j.id
             WHERE m.resume_id = %s
@@ -443,6 +513,7 @@ def get_matches_for_resume(resume_id: int) -> list[dict]:
         )
         rows = cursor.fetchall()
         for row in rows:
+            row["apply_url"] = extract_source_url(row.pop("raw_text", None))
             row["matched_skills"] = _parse_json_field(row.get("matched_skills"), {})
             row["missing_skills"] = _parse_json_field(row.get("missing_skills"), {})
             row["weights_used"] = _parse_json_field(row.get("weights_used"), {})

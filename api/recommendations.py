@@ -22,7 +22,7 @@ def get_job_recommendations(
     role: str | None = Query(default=None),
     max_experience: int | None = Query(default=None, ge=0),
     min_score: float = Query(default=0.0, ge=0.0, le=100.0),
-    top_k: int = Query(default=10, ge=1, le=50),
+    top_k: int = Query(default=10, ge=1, le=500),
 ):
     """Recommend and rank suitable jobs for a resume with optional filters."""
     resume = get_resume_by_id(resume_id)

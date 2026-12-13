@@ -55,8 +55,10 @@ def _split_required_and_preferred_text(text: str) -> tuple[str, str]:
 
 def extract_jd_experience(text: str) -> tuple[str | None, int | None, int | None]:
     """Extract experience requirement text and min/max years from a job description."""
+    unit = r"(?:year\(s\)|yr\(s\)|years?|yrs?)"
+
     range_match = re.search(
-        r"\b(\d{1,2})\s*(?:-|–|to)\s*(\d{1,2})\s*\+?\s*(?:years?|yrs?)\b",
+        rf"\b(\d{{1,2}})\s*(?:-|–|to)\s*(\d{{1,2}})\s*\+?\s*{unit}\b",
         text,
         re.IGNORECASE,
     )
@@ -65,8 +67,18 @@ def extract_jd_experience(text: str) -> tuple[str | None, int | None, int | None
         max_yrs = int(range_match.group(2))
         return f"{min_yrs}-{max_yrs} years", min_yrs, max_yrs
 
+    labeled_range_match = re.search(
+        r"(?:experience(?:\s+required)?|exp)\s*[:\-]\s*(\d{1,2})\s*(?:-|–|to)\s*(\d{1,2})\b",
+        text,
+        re.IGNORECASE,
+    )
+    if labeled_range_match:
+        min_yrs = int(labeled_range_match.group(1))
+        max_yrs = int(labeled_range_match.group(2))
+        return f"{min_yrs}-{max_yrs} years", min_yrs, max_yrs
+
     plus_match = re.search(
-        r"\b(\d{1,2})\s*\+\s*(?:years?|yrs?)\b",
+        rf"\b(\d{{1,2}})\s*\+\s*{unit}\b",
         text,
         re.IGNORECASE,
     )
@@ -75,13 +87,22 @@ def extract_jd_experience(text: str) -> tuple[str | None, int | None, int | None
         return f"{min_yrs}+ years", min_yrs, None
 
     single_match = re.search(
-        r"(?:minimum|min|at least)?\s*(\d{1,2})\s*(?:years?|yrs?)\s*(?:of\s+)?experience\b",
+        rf"(?:minimum|min|at\s+least)?\s*(\d{{1,2}})\s*{unit}\s*(?:of\s+)?(?:[a-z-]+\s+){{0,2}}experience\b",
         text,
         re.IGNORECASE,
     )
     if single_match:
         min_yrs = int(single_match.group(1))
-        return f"{min_yrs}+ years", min_yrs, None
+        return f"Minimum {min_yrs} Year(s)", min_yrs, None
+
+    labeled_single_match = re.search(
+        rf"(?:experience(?:\s+required)?|min(?:imum)?\s+experience)\s*[:\-]\s*(\d{{1,2}})\s*\+?\s*{unit}\b",
+        text,
+        re.IGNORECASE,
+    )
+    if labeled_single_match:
+        min_yrs = int(labeled_single_match.group(1))
+        return f"Minimum {min_yrs} Year(s)", min_yrs, None
 
     if re.search(r"\b(?:fresher|freshers|entry[- ]level)\b", text, re.IGNORECASE):
         return "Fresher / Entry-level", 0, 1

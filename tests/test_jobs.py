@@ -69,6 +69,18 @@ class TestJDParser(unittest.TestCase):
         self.assertEqual(senior["min_experience_years"], 3)
         self.assertIsNone(senior["max_experience_years"])
 
+        min_paren = parse_job_description("Backend Role\nMinimum 3 Year(s) Of Experience Is Required.")
+        self.assertEqual(min_paren["min_experience_years"], 3)
+        self.assertIsNone(min_paren["max_experience_years"])
+
+        labeled_range = parse_job_description("Junior Role\nExperience: 0-1\nRequired Skills: Python")
+        self.assertEqual(labeled_range["experience_required"], "0-1 years")
+        self.assertEqual(labeled_range["min_experience_years"], 0)
+        self.assertEqual(labeled_range["max_experience_years"], 1)
+
+        labeled_single = parse_job_description("Senior Data Scientist\nExperience: 10 Years")
+        self.assertEqual(labeled_single["min_experience_years"], 10)
+
 
 class TestJobsAPI(unittest.TestCase):
     def test_create_upload_filter_and_delete_job(self):

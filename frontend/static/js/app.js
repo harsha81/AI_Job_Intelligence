@@ -68,6 +68,20 @@ function buildApplyLinkHtml(url, label = "Apply") {
     return `<a href="${esc(validUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-primary"><i class="bi bi-box-arrow-up-right me-1"></i>${esc(label)}</a>`;
 }
 
+function formatExperienceText(job) {
+    const minExp = job?.min_experience_years;
+    const maxExp = job?.max_experience_years;
+    const expReq = job?.experience_required;
+    if (minExp !== null && minExp !== undefined) {
+        if (maxExp !== null && maxExp !== undefined) {
+            return `Min Exp: ${minExp} yr(s) (${minExp}-${maxExp} yrs)`;
+        }
+        return `Minimum ${minExp} Year(s) Of Experience Required`;
+    }
+    if (expReq) return `Exp: ${expReq}`;
+    return "Min Exp: Not specified";
+}
+
 function getLocalFetchTimestamp(provider) {
     try {
         const raw = localStorage.getItem(`careerIntel_lastFetch_${provider}`);
@@ -282,6 +296,7 @@ function renderJobCards(items, isRanked = false, resetLimit = true) {
                     <div>
                         <div class="fw-semibold">${esc(title)}</div>
                         <div class="small text-muted">${esc(j.company || "Company N/A")} • ${esc(j.location || "Location N/A")}</div>
+                        <div class="mt-1"><span class="badge bg-light text-dark border fw-normal"><i class="bi bi-clock-history me-1"></i>${esc(formatExperienceText(j))}</span></div>
                         ${scoreHtml}
                     </div>
                     <div class="d-flex gap-1 flex-shrink-0 flex-wrap">
@@ -332,7 +347,11 @@ async function loadRecommendations(topK = 10) {
 
     tbody.innerHTML = recs.slice(0, 6).map((r) => `
         <tr>
-            <td><div class="fw-semibold">${esc(r.title)}</div><div class="small text-muted">${esc(r.company || "")}</div></td>
+            <td>
+                <div class="fw-semibold">${esc(r.title)}</div>
+                <div class="small text-muted">${esc(r.company || "")}</div>
+                <div class="small text-secondary">${esc(formatExperienceText(r))}</div>
+            </td>
             <td class="small">${esc(r.location || "N/A")}</td>
             <td>
                 <div class="d-flex align-items-center gap-2">

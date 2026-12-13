@@ -60,6 +60,8 @@ def recommend_jobs_for_resume(
                 "apply_url": job.get("apply_url"),
                 "salary": job.get("salary"),
                 "experience_required": job.get("experience_required"),
+                "min_experience_years": job.get("min_experience_years"),
+                "max_experience_years": job.get("max_experience_years"),
                 "final_score": match["final_score"],
                 "skill_score": match["skill_score"],
                 "semantic_score": match["semantic_score"],

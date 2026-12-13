@@ -503,7 +503,8 @@ def get_matches_for_resume(resume_id: int) -> list[dict]:
     with db_cursor(dictionary=True) as (_, cursor):
         cursor.execute(
             """
-            SELECT m.*, j.title AS job_title, j.company, j.location, j.raw_text
+            SELECT m.*, j.title AS job_title, j.company, j.location, j.raw_text,
+                   j.experience_required, j.min_experience_years, j.max_experience_years
             FROM resume_job_matches m
             INNER JOIN jobs j ON m.job_id = j.id
             WHERE m.resume_id = %s

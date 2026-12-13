@@ -21,6 +21,9 @@ class MatchResponse(BaseModel):
     company: str | None = None
     location: str | None = None
     apply_url: str | None = None
+    experience_required: str | None = None
+    min_experience_years: int | None = None
+    max_experience_years: int | None = None
     final_score: float
     skill_score: float
     semantic_score: float

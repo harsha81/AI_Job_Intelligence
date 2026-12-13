@@ -1,6 +1,6 @@
 # AI-Powered Career Intelligence Platform
 
-> **Designed using Antigravity**
+![Made with Antigravity](docs/img/made-with-antigravity.svg)
 
 A full-stack **FastAPI + MySQL + Machine Learning + Bootstrap 5** platform that helps freshers and experienced job seekers parse resumes, prevent and clean duplicate records, ingest job descriptions (manual, PDF/DOCX, sample seeds, LinkedIn, and Naukri via Apify), compute weighted job compatibility scores, analyze evidence-based skill gaps, optimize resumes honestly, practice interviews, and track job applications.
 
@@ -296,4 +296,4 @@ python -m unittest discover -s tests -v
 
 ---
 
-*Designed using Antigravity*
+![Made with Antigravity](docs/img/made-with-antigravity.svg)

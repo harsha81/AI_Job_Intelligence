@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="214" height="36" viewBox="0 0 214 36" role="img" aria-label="Made with Antigravity">
+  <defs>
+    <linearGradient id="ag-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#1e3a8a"/>
+    </linearGradient>
+    <linearGradient id="ag-accent" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#818cf8"/>
+    </linearGradient>
+  </defs>
+  <rect x="0.75" y="0.75" width="212.5" height="34.5" rx="8" fill="url(#ag-bg)" stroke="#334155" stroke-width="1.5"/>
+  <circle cx="19" cy="18" r="9.5" fill="url(#ag-accent)" fill-opacity="0.18" stroke="url(#ag-accent)" stroke-width="1.4"/>
+  <path d="M19 10.5 L21.4 15.6 L26.5 18 L21.4 20.4 L19 25.5 L16.6 20.4 L11.5 18 L16.6 15.6 Z" fill="url(#ag-accent)"/>
+  <text x="36" y="22.5" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="600" fill="#f8fafc">Made with <tspan fill="#7dd3fc" font-weight="700">Antigravity</tspan></text>
+</svg>

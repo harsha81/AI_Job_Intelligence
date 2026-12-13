@@ -1,16 +1,42 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="214" height="36" viewBox="0 0 214 36" role="img" aria-label="Made with Antigravity">
-  <defs>
-    <linearGradient id="ag-bg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0f172a"/>
-      <stop offset="100%" stop-color="#1e3a8a"/>
-    </linearGradient>
-    <linearGradient id="ag-accent" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#38bdf8"/>
-      <stop offset="100%" stop-color="#818cf8"/>
-    </linearGradient>
-  </defs>
-  <rect x="0.75" y="0.75" width="212.5" height="34.5" rx="8" fill="url(#ag-bg)" stroke="#334155" stroke-width="1.5"/>
-  <circle cx="19" cy="18" r="9.5" fill="url(#ag-accent)" fill-opacity="0.18" stroke="url(#ag-accent)" stroke-width="1.4"/>
-  <path d="M19 10.5 L21.4 15.6 L26.5 18 L21.4 20.4 L19 25.5 L16.6 20.4 L11.5 18 L16.6 15.6 Z" fill="url(#ag-accent)"/>
-  <text x="36" y="22.5" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="600" fill="#f8fafc">Made with <tspan fill="#7dd3fc" font-weight="700">Antigravity</tspan></text>
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="80" viewBox="0 0 360 80" role="img" aria-label="Made with Antigravity">
+  <!-- Outer dark card with crisp glowing border -->
+  <rect x="2" y="2" width="356" height="76" rx="16" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+  <rect x="5" y="5" width="350" height="70" rx="13" fill="none" stroke="#6366f1" stroke-opacity="0.35" stroke-width="1"/>
+
+  <!-- Subtle pulsing gravity halo -->
+  <circle cx="48" cy="39" r="24" fill="#38bdf8" fill-opacity="0.14">
+    <animate attributeName="r" values="21;27;21" dur="3.2s" repeatCount="indefinite"/>
+  </circle>
+
+  <!-- Levitating Antigravity 'A' Delta Logo -->
+  <g>
+    <animateTransform attributeName="transform" type="translate" values="0,1.5; 0,-3.5; 0,1.5" dur="2.6s" repeatCount="indefinite"/>
+    <!-- Left upward curve (Google/Antigravity Blue) -->
+    <path d="M28 54 C34 36, 40 20, 48 15 L48 25 C43.5 30, 39.5 41, 35.5 54 Z" fill="#4285f4"/>
+    <!-- Right upward curve (Cyan -> Violet accent) -->
+    <path d="M48 15 C56 20, 62 36, 68 54 L60.5 54 C56.5 41, 52.5 30, 48 25 Z" fill="#38bdf8"/>
+    <!-- Peak highlight -->
+    <circle cx="48" cy="17.5" r="3.4" fill="#a855f7"/>
+    <!-- Floating anti-gravity orb inside the A -->
+    <circle cx="48" cy="44" r="4.8" fill="#e0f2fe">
+      <animate attributeName="cy" values="45.5;42;45.5" dur="2.1s" repeatCount="indefinite"/>
+    </circle>
+    <!-- Orbiting micro-particles -->
+    <circle cx="24" cy="24" r="2.2" fill="#38bdf8">
+      <animate attributeName="cy" values="25;20;25" dur="2.4s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="71" cy="23" r="2" fill="#34d399">
+      <animate attributeName="cy" values="20;25;20" dur="2.9s" repeatCount="indefinite"/>
+    </circle>
+  </g>
+
+  <!-- Gravity wave ring underneath -->
+  <ellipse cx="48" cy="60" rx="16" ry="2.6" fill="none" stroke="#38bdf8" stroke-opacity="0.65" stroke-width="1.4">
+    <animate attributeName="rx" values="13;19;13" dur="2.6s" repeatCount="indefinite"/>
+    <animate attributeName="stroke-opacity" values="0.3;0.85;0.3" dur="2.6s" repeatCount="indefinite"/>
+  </ellipse>
+
+  <!-- Typography -->
+  <text x="90" y="34" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="600" letter-spacing="1.5" fill="#94a3b8">MADE WITH</text>
+  <text x="90" y="57" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="24" font-weight="700" fill="#f8fafc">Anti<tspan fill="#38bdf8">gravity</tspan></text>
 </svg>

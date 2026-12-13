@@ -1,33 +1,4 @@
-<div align="center">
-
 # AI-Powered Career Intelligence Platform
-
-<a href="#explore-with-antigravity">
-  <img src="docs/img/made-with-antigravity.svg" alt="Made with Antigravity" width="360" />
-</a>
-
-<p>
-  <a href="#architecture-overview"><strong>Architecture</strong></a> •
-  <a href="#screenshots--ui-walkthrough"><strong>Screenshots</strong></a> •
-  <a href="#tech-stack"><strong>Tech Stack</strong></a> •
-  <a href="#rest-api-endpoints-37-routes"><strong>37 API Routes</strong></a> •
-  <a href="#running-tests"><strong>25 Tests</strong></a>
-</p>
-
-<details id="explore-with-antigravity">
-<summary><strong>Click to Explore Interactive Build Summary (FastAPI • MySQL • ML • Groq)</strong></summary>
-
-| Layer | Highlights |
-| :--- | :--- |
-| **API & UI** | `7` FastAPI routers, `37` endpoints, `5`-pane Bootstrap 5 + Chart.js SaaS dashboard |
-| **Parsing & Dedup** | PDF/DOCX + DOCX table extraction, lookaround regex (`36` skills), SHA-256 deduplication |
-| **Hybrid ML Engine** | `50%` Skill + `30%` Semantic (`TF-IDF` + `all-MiniLM-L6-v2`) + `20%` Experience |
-| **AI & Job Import** | Anti-fabrication Resume Optimizer, Mock Interview Evaluator, LinkedIn/Naukri + 5-day cooldown |
-| **Database & Tests** | `8` MySQL InnoDB tables, `ON DUPLICATE KEY UPDATE` upserts, `25` passing `unittest` tests |
-
-</details>
-
-</div>
 
 A full-stack **FastAPI + MySQL + Machine Learning + Bootstrap 5** platform that helps freshers and experienced job seekers parse resumes, prevent and clean duplicate records, ingest job descriptions (manual, PDF/DOCX, sample seeds, LinkedIn, and Naukri via Apify), compute weighted job compatibility scores, analyze evidence-based skill gaps, optimize resumes honestly, practice interviews, and track job applications.
 
@@ -324,7 +295,30 @@ python -m unittest discover -s tests -v
 ---
 
 <div align="center">
-  <a href="#explore-with-antigravity">
-    <img src="docs/img/made-with-antigravity.svg" alt="Made with Antigravity" width="320" />
-  </a>
+
+<a href="#explore-with-antigravity">
+  <img src="docs/img/made-with-antigravity.svg" alt="Made with Antigravity" width="360" />
+</a>
+
+<p>
+  <a href="#architecture-overview"><strong>Architecture</strong></a> •
+  <a href="#screenshots--ui-walkthrough"><strong>Screenshots</strong></a> •
+  <a href="#tech-stack"><strong>Tech Stack</strong></a> •
+  <a href="#rest-api-endpoints-37-routes"><strong>37 API Routes</strong></a> •
+  <a href="#running-tests"><strong>25 Tests</strong></a>
+</p>
+
+<details id="explore-with-antigravity">
+<summary><strong>Click to Explore Interactive Build Summary (FastAPI • MySQL • ML • Groq)</strong></summary>
+
+| Layer | Highlights |
+| :--- | :--- |
+| **API & UI** | `7` FastAPI routers, `37` endpoints, `5`-pane Bootstrap 5 + Chart.js SaaS dashboard |
+| **Parsing & Dedup** | PDF/DOCX + DOCX table extraction, lookaround regex (`36` skills), SHA-256 deduplication |
+| **Hybrid ML Engine** | `50%` Skill + `30%` Semantic (`TF-IDF` + `all-MiniLM-L6-v2`) + `20%` Experience |
+| **AI & Job Import** | Anti-fabrication Resume Optimizer, Mock Interview Evaluator, LinkedIn/Naukri + 5-day cooldown |
+| **Database & Tests** | `8` MySQL InnoDB tables, `ON DUPLICATE KEY UPDATE` upserts, `25` passing `unittest` tests |
+
+</details>
+
 </div>

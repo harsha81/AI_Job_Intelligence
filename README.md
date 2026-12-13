@@ -29,6 +29,40 @@ flowchart TD
 
 ---
 
+## Screenshots & UI Walkthrough
+
+### 1. Dashboard Overview (`/dashboard`)
+Displays live KPI cards (`Resumes`, `Total Jobs`, `Matching Jobs`, `Avg Match`, `Applications`, `Interviews`), top job compatibility recommendations with one-click **Gap** inspection, an interactive **Application Pipeline** doughnut chart (Chart.js), and a **Skill Gap Snapshot** for the highest-matching role.
+
+![Dashboard Overview](docs/screenshots/01-dashboard-overview.png)
+
+### 2. Resumes & Honest AI Optimizer
+Supports `.pdf` and `.docx` uploads (including DOCX tables) with SHA-256 deduplication, shows the extracted **Active Resume Profile** (skills, degrees, experience count), and runs the **AI Resume Optimizer** to compare original vs. improved summaries side-by-side without fabricating skills or experience.
+
+![Resumes and AI Resume Optimizer](docs/screenshots/02-resumes-optimizer.png)
+
+### 3. Jobs, Apify Scraping & Compatibility Matching
+Provides buttons to **Paste JD**, **Fetch LinkedIn** (Apify), **Fetch Naukri** (Apify), load **Sample Jobs**, run **Clean Duplicates** / **Clean >30d**, filter by location/role/experience, and rank all stored jobs with weighted compatibility bars, matched/missing skill chips, and **Skill Gap** / **Save** actions.
+
+![Jobs and Compatibility Matching](docs/screenshots/03-jobs-matching.png)
+
+### 4. Interview Preparation & Answer Evaluation
+Generates tailored **Technical** and **HR** interview questions (from Groq LLM or local fallback templates) for a role or target job, includes expandable sample answers, and lets candidates submit practice responses for `0–100` scoring and feedback.
+
+![Interview Preparation](docs/screenshots/04-interview-prep.png)
+
+### 5. Applications & Saved Jobs Tracker
+Lets candidates log and update job applications across `applied`, `shortlisted`, `interview`, `offer`, and `rejected` stages while keeping bookmarked jobs accessible alongside the tracker.
+
+![Applications and Saved Jobs](docs/screenshots/05-applications-saved.png)
+
+### 6. Interactive Swagger / OpenAPI Docs (`/docs`)
+Auto-generated OpenAPI 3.1 documentation covering all 36 REST endpoints across `Resumes`, `Jobs`, `Apify`, `Matching`, `Recommendations`, `Interview Preparation`, and `Applications`.
+
+![Swagger API Docs](docs/screenshots/06-swagger-api-docs.png)
+
+---
+
 ## Tech Stack
 
 - **Backend & API:** Python, FastAPI, Uvicorn, Pydantic v2, `python-multipart`
